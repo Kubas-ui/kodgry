@@ -1,0 +1,6063 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<title>Block Merge - Professional Edition</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<!-- STARY KOD (zostaw bez zmian): -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<!-- ✅ DODAJ PONIŻEJ: -->
+<meta name="screen-orientation" content="portrait">
+<meta name="x5-orientation" content="portrait">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+
+
+<style>
+
+/* ✅ GÓRNY PASEK Z WYNIKIEM I REKLAMĄ */
+#top-score-bar {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10000;
+    gap: 10px;
+}
+
+#top-score {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: white;
+    border: 2px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px;
+    padding: 8px 16px;
+    box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 100px;
+}
+#ad-button {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    border: 2px solid #10b981;
+    border-radius: 12px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+#ad-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
+}
+
+#ad-button:active {
+    transform: scale(0.95);
+}
+
+
+/* 🎆 FAJERWERKI I ANIMACJE LEVEL UP */
+.firework {
+    position: fixed;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+}
+
+@keyframes firework-explosion {
+    0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+    }
+}
+
+.trophy-icon {
+    font-size: 80px;
+    animation: trophy-bounce 0.6s ease-out;
+    display: inline-block;
+    filter: drop-shadow(0 5px 15px rgba(251, 191, 36, 0.5));
+}
+
+@keyframes trophy-bounce {
+    0% {
+        transform: scale(0) rotate(-180deg);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.2) rotate(10deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+.level-up-modal {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    border: 3px solid;
+    border-image: linear-gradient(135deg, #fbbf24, #f59e0b, #fbbf24) 1;
+    box-shadow: 
+        0 0 30px rgba(251, 191, 36, 0.3),
+        0 0 60px rgba(251, 191, 36, 0.2),
+        inset 0 0 20px rgba(251, 191, 36, 0.1);
+    animation: modal-glow 2s ease-in-out infinite;
+}
+
+@keyframes modal-glow {
+    0%, 100% {
+        box-shadow: 
+            0 0 30px rgba(251, 191, 36, 0.3),
+            0 0 60px rgba(251, 191, 36, 0.2),
+            inset 0 0 20px rgba(251, 191, 36, 0.1);
+    }
+    50% {
+        box-shadow: 
+            0 0 40px rgba(251, 191, 36, 0.5),
+            0 0 80px rgba(251, 191, 36, 0.3),
+            inset 0 0 30px rgba(251, 191, 36, 0.2);
+    }
+}
+
+.confetti {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    z-index: 9998;
+    animation: confetti-fall 3s ease-out forwards;
+}
+
+@keyframes confetti-fall {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+    }
+}
+
+.star-particle {
+    position: fixed;
+    font-size: 20px;
+    pointer-events: none;
+    z-index: 9998;
+    animation: star-twinkle 1.5s ease-out forwards;
+}
+
+@keyframes star-twinkle {
+    0% {
+        transform: scale(0) rotate(0deg);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(1.5) rotate(180deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(0) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+.level-number {
+    font-size: 48px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: pulse-glow 1s ease-in-out infinite;
+    text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+}
+
+@keyframes pulse-glow {
+    0%, 100% {
+        filter: brightness(1) drop-shadow(0 0 10px rgba(251, 191, 36, 0.5));
+    }
+    50% {
+        filter: brightness(1.3) drop-shadow(0 0 20px rgba(251, 191, 36, 0.8));
+    }
+}
+
+.reward-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(251, 191, 36, 0.1);
+    border: 2px solid rgba(251, 191, 36, 0.3);
+    padding: 10px 15px;
+    border-radius: 15px;
+    font-size: 18px;
+    animation: badge-pop 0.5s ease-out;
+    margin: 5px;
+}
+
+@keyframes badge-pop {
+    0% {
+        transform: scale(0);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+
+
+/* Efekty bomby i młotka */
+.bomb-explosion {
+    animation: explode 0.4s ease-out forwards;
+}
+
+@keyframes explode {
+    0% { 
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% { 
+        transform: scale(1.5);
+        background: #ff6b00 !important;
+        box-shadow: 0 0 30px #ff6b00;
+    }
+    100% { 
+        transform: scale(0);
+        opacity: 0;
+    }
+}
+
+.hammer-smash {
+    animation: smash 0.35s ease-out forwards;
+}
+
+@keyframes smash {
+    0% { 
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+    30% {
+        transform: scale(1.3) rotate(-10deg);
+    }
+    60% {
+        transform: scale(0.8) rotate(10deg);
+        opacity: 0.7;
+    }
+    100% { 
+        transform: scale(0) rotate(45deg);
+        opacity: 0;
+    }
+}
+
+.explosion-particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #fbbf24;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 100;
+    animation: particle-fly 0.6s ease-out forwards;
+}
+
+@keyframes particle-fly {
+    0% {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--tx), var(--ty)) scale(0);
+        opacity: 0;
+    }
+}
+
+    :root { 
+        --bg: #0f172a; 
+        --accent: #38bdf8; 
+        --surface: #1e293b; 
+    }
+/* ✅ WYMUSZENIE PIONOWEJ ORIENTACJI - TYLKO NA MOBILE */
+@media (orientation: landscape) and (max-width: 900px) and (pointer: coarse) {
+    html, body {
+        transform: rotate(90deg);
+        transform-origin: left top;
+        width: 100vh;
+        height: 100vw;
+        overflow-x: hidden;
+        position: absolute;
+        top: 100%;
+        left: 0;
+    }
+}
+
+    
+    * { 
+        margin: 0; 
+        padding: 0; 
+        box-sizing: border-box; 
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        touch-action: none; 
+    }
+    
+    body { 
+        background: var(--bg); 
+        color: #fff; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        min-height: 100vh; 
+        overflow: hidden; 
+        padding: 10px;
+    }
+    
+    #container { 
+    width: 100%; 
+    max-width: 400px; 
+    display: flex; 
+    flex-direction: column; 
+    gap: 12px;
+    padding: 0 10px; /* ✅ DODAJ padding */
+    box-sizing: border-box; /* ✅ WAŻNE */
+}
+    
+   #stats { 
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    grid-template-areas: 
+        "settings controls skills1 skills2";
+    align-items: center;
+    background: var(--surface); 
+    padding: 10px 12px; 
+    border-radius: 15px; 
+    border: 1px solid rgba(255,255,255,0.1);
+    gap: 10px;
+}
+
+#stats > div:nth-child(1) { grid-area: settings; }  /* Settings button */
+#stats > div:nth-child(2) { 
+    grid-area: controls; 
+    display: flex; 
+    gap: 6px; 
+    justify-content: flex-end;
+}
+#stats > div:nth-child(3) { 
+    grid-area: skills1; 
+    display: flex; 
+    gap: 6px; 
+}
+#stats > div:nth-child(4) { 
+    grid-area: skills2; 
+    display: flex; 
+    gap: 6px; 
+}
+
+/* Responsywność dla bardzo małych ekranów */
+@media (max-width: 380px) {
+    #stats {
+        grid-template-columns: auto auto auto;
+        grid-template-areas: 
+            "next controls controls"
+            "skills1 skills1 skills2";
+        gap: 8px;
+    }
+    
+    #top-score-bar {
+        flex-wrap: wrap;
+    }
+    
+    #top-score {
+        flex: 1;
+        min-width: 120px;
+    }
+    
+    #ad-button {
+        flex: 1;
+        min-width: 120px;
+    }
+    
+    .btn-skill.btn-small {
+        width: 48px;
+        height: 48px;
+        font-size: 16px;
+    }
+}
+@media (max-width: 340px) {
+    #stats {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+    
+    #stats > div:nth-child(1) h2 {
+        font-size: 18px;
+    }
+    
+    #next-box {
+        width: 45px;
+        height: 45px;
+    }
+    
+    .btn-skill.btn-small {
+        width: 48px;
+        height: 48px;
+        font-size: 14px;
+    }
+    
+    .badge {
+        font-size: 9px;
+        padding: 1px 4px;
+    }
+}
+    
+    #game { 
+    width: 100%; /* Będzie ustawione przez JS */
+    max-width: 400px;
+    aspect-ratio: 5 / 8; /* Proporcje 5 kolumn na 8 rzędów */
+    background: rgba(0,0,0,0.6); 
+    position: relative; 
+    border-radius: 20px; 
+    border: 3px solid #334155; 
+    overflow: hidden;
+    margin: 0 auto;
+}
+    
+    .block { 
+        position: absolute; 
+        border-radius: 12px; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        font-weight: 800; 
+        color: #fff; 
+        box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2); 
+        transition: top 0.15s ease, left 0.1s ease, transform 0.2s; 
+        z-index: 2; 
+        pointer-events: none; 
+    }
+    
+    .block.no-fall-transition {
+        transition: left 0.1s ease, transform 0.2s;
+    }
+    
+    
+.btn-skill { 
+    width: 50px; 
+    height: 50px; 
+    border-radius: 12px; 
+    border: 2px solid var(--accent); 
+    background: rgba(56, 189, 248, 0.1); 
+    color: white; 
+    cursor: pointer; 
+    font-size: 20px; 
+    position: relative; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    transition: all 0.2s;
+}
+
+.btn-skill:hover {
+    background: rgba(56, 189, 248, 0.2);
+    transform: scale(1.05);
+}
+
+.btn-skill:active {
+    transform: scale(0.95);
+}
+
+.btn-skill.active { 
+    background: var(--accent); 
+    box-shadow: 0 0 15px var(--accent); 
+}
+
+.btn-skill.disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: rgba(100, 100, 100, 0.2) !important;
+    border-color: #475569 !important;
+}
+
+.btn-skill.disabled:hover {
+    transform: none !important;
+}
+
+/* Małe przyciski (pauza, ranking, restart) */
+.btn-small {
+    width: 48px;
+    height: 48px;
+    font-size: 18px;
+}
+    
+   
+    .badge { 
+    position: absolute; 
+    top: -4px; 
+    right: -4px; 
+    background: #ef4444; 
+    font-size: 10px; 
+    padding: 2px 5px; 
+    border-radius: 8px; 
+    border: 1px solid var(--bg);
+    font-weight: bold;
+    line-height: 1;
+}
+
+    
+    /* Modal */
+    .overlay { 
+        position: fixed; 
+        inset: 0; 
+        background: rgba(15, 23, 42, 0.98); 
+        z-index: 100; 
+        display: none; 
+        flex-direction: column; 
+        align-items: center; 
+        justify-content: center; 
+        padding: 20px; 
+    }
+    
+    .overlay.active { 
+        display: flex; 
+    }
+    
+    /* ✅ POPRAWIONY #modal-content */
+#modal-content {
+    background: var(--surface);
+    padding: 30px 20px;
+    border-radius: 20px;
+    border: 2px solid rgba(56, 189, 248, 0.3);
+    max-width: 380px; /* ✅ POPRAWIONE - px zamiast % */
+    width: calc(100% - 30px); /* ✅ Margines po bokach */
+    text-align: center;
+    box-sizing: border-box;
+}
+
+#modal-title {
+    font-size: 28px;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+}
+
+#modal-desc {
+    color: #94a3b8;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* ✅ POPRAWIONY .modal-input */
+.modal-input {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid rgba(56, 189, 248, 0.3);
+    background: rgba(15, 23, 42, 0.8);
+    color: white;
+    width: 100%;
+    margin: 15px auto;
+    display: block;
+    font-size: 15px;
+    text-align: center;
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+
+/* ✅ POPRAWIONY .modal-btn - BEZ width: 100% */
+.modal-btn {
+    height: 45px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 0 15px; /* ✅ DODANE - padding zamiast width */
+    min-width: 110px; /* ✅ DODANE - minimalna szerokość */
+    margin: 6px 4px; /* ✅ Małe marginesy po bokach */
+    display: inline-block; /* ✅ ZMIENIONE z block */
+    border-radius: 12px;
+    border: 2px solid var(--accent);
+    background: rgba(56, 189, 248, 0.1);
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-sizing: border-box;
+}
+
+.modal-btn:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.2);
+    transform: scale(1.05);
+}
+
+.modal-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    background: rgba(100, 100, 100, 0.2);
+    border-color: #475569;
+}
+
+/* ✅ NOWE - kontener dla przycisków obok siebie */
+.modal-buttons-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 15px;
+}
+
+.modal-buttons-row .modal-btn {
+    flex: 1;
+    min-width: 100px;
+    max-width: 150px;
+    margin: 0; /* Reset margin w row */
+}
+
+/* Tutorial items */
+.tutorial-item {
+    background: rgba(15, 23, 42, 0.6);
+    padding: 12px;
+    border-radius: 10px;
+    margin: 8px 0;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    font-size: 13px;
+}
+
+.tutorial-item b {
+    color: var(--accent);
+    font-size: 14px;
+}
+
+.tutorial-item > div:first-child {
+    font-size: 20px !important;
+    margin-bottom: 5px;
+}
+    
+    .level-up-text { 
+        font-size: 28px; 
+        color: #fbbf24; 
+        animation: pulse 1s infinite; 
+    }
+
+/* Efekty merge - delikatne */
+.merge-pop {
+    animation: mergePop 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes mergePop {
+    0% { 
+        transform: scale(1); 
+    }
+    50% { 
+        transform: scale(1.2);
+        box-shadow: 0 0 20px currentColor, inset 0 0 20px rgba(255,255,255,0.3);
+    }
+    100% { 
+        transform: scale(1);
+        box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2);
+    }
+}
+
+.merge-fade {
+    animation: mergeFade 150ms ease-out forwards;
+}
+
+@keyframes mergeFade {
+    0% {
+        transform: scale(1);
+        opacity: 1;
+    }
+    50% {
+        transform: scale(0.8);
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(0.3) translateY(-10px);
+        opacity: 0;
+    }
+}
+
+.merge-glow {
+    position: absolute;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.6) 0%, transparent 70%);
+    animation: glowPulse 500ms ease-out;
+}
+
+@keyframes glowPulse {
+    0% {
+        transform: scale(0);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(2);
+        opacity: 0;
+    }
+}
+
+.merge-shine {
+    animation: shineEffect 600ms ease-out;
+}
+
+@keyframes shineEffect {
+    0% {
+        filter: brightness(1);
+    }
+    30% {
+        filter: brightness(1.5);
+    }
+    100% {
+        filter: brightness(1);
+    }
+}
+    
+    @keyframes pulse { 
+        0% { transform: scale(1); } 
+        50% { transform: scale(1.05); } 
+        100% { transform: scale(1); } 
+    }
+
+    /* Animacje merge */
+    .block.merge-pop {
+        animation: mergePop 180ms ease-out;
+    }
+
+    @keyframes mergePop {
+        0%   { transform: scale(1); }
+        40%  { transform: scale(1.35); }
+        100% { transform: scale(1); }
+    }
+
+    .block.merge-fade {
+        transition: transform 180ms ease, opacity 180ms ease;
+        transform: scale(0.3);
+        opacity: 0;
+    }
+
+    .block.merge-pull {
+        transition: transform 120ms ease-out;
+    }
+    
+    /* Responsywność */
+    /* ✅ DODAJ DO <style> - zastąp istniejące @media */
+
+@media (max-width: 400px) {
+    #modal-content {
+        padding: 20px 15px;
+        width: calc(100% - 20px);
+    }
+    
+    #modal-title {
+        font-size: 24px;
+    }
+    
+    .modal-btn {
+        font-size: 13px;
+        min-width: 90px;
+        padding: 0 15px;
+    }
+    
+    .modal-buttons-row .modal-btn {
+        min-width: 85px;
+        max-width: 130px;
+    }
+}
+
+@media (max-width: 360px) {
+    #modal-content {
+        padding: 15px 10px;
+    }
+    
+    #modal-title {
+        font-size: 22px;
+    }
+    
+    .modal-btn {
+        height: 40px;
+        font-size: 11px; /* ✅ Zmniejszone z 12px */
+        min-width: 75px; /* ✅ Zmniejszone z 80px */
+        padding: 0 10px; /* ✅ NOWE - mniejszy padding */
+        font-weight: 600; /* ✅ NOWE - lżejsza czcionka */
+    }
+    
+    .modal-buttons-row {
+        gap: 6px;
+    }
+}
+@media (max-width: 360px) {
+    #game {
+        width: 240px;
+        height: 384px;
+    }
+}
+
+/* ✅ DODAJ viewport meta tag w <head> jeśli nie masz: */
+
+/* ✅ SYSTEM COMBO */
+#combo-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 9500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(3px);
+    animation: comboFadeIn 0.15s ease-out;
+}
+
+#combo-overlay.active {
+    display: flex;
+}
+
+@keyframes comboFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.combo-display {
+    text-align: center;
+    animation: comboEnter 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes comboEnter {
+    0% {
+        transform: scale(0.3) rotate(-15deg);
+        opacity: 0;
+    }
+    60% {
+        transform: scale(1.15) rotate(5deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+    }
+}
+
+.combo-text {
+    font-size: 80px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b, #fbbf24, #f59e0b);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: comboGradient 1.5s ease infinite, comboPulse 0.6s ease-in-out infinite;
+    text-shadow: 0 0 40px rgba(251, 191, 36, 0.8);
+    filter: drop-shadow(0 5px 15px rgba(251, 191, 36, 0.5));
+}
+
+@keyframes comboGradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+
+@keyframes comboPulse {
+    0%, 100% { 
+        transform: scale(1);
+        filter: brightness(1) drop-shadow(0 5px 15px rgba(251, 191, 36, 0.5));
+    }
+    50% { 
+        transform: scale(1.05);
+        filter: brightness(1.3) drop-shadow(0 10px 30px rgba(251, 191, 36, 0.8));
+    }
+}
+
+.combo-label {
+    font-size: 32px;
+    color: #fff;
+    margin-top: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    animation: comboLabelGlow 1s ease-in-out infinite;
+}
+
+@keyframes comboLabelGlow {
+    0%, 100% { 
+        text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+    }
+    50% { 
+        text-shadow: 0 0 20px rgba(255, 255, 255, 0.9),
+                     0 0 30px rgba(251, 191, 36, 0.6);
+    }
+}
+
+.combo-value {
+    font-size: 24px;
+    color: #10b981;
+    margin-top: 15px;
+    font-weight: 600;
+    animation: comboValueBounce 0.5s ease-out 0.3s;
+}
+
+@keyframes comboValueBounce {
+    0% {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+    60% {
+        transform: translateY(-5px);
+    }
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.combo-tap-hint {
+    font-size: 14px;
+    color: #94a3b8;
+    margin-top: 20px;
+    animation: comboTapPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes comboTapPulse {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+}
+
+/* Eksplozja combo particles */
+.combo-particle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 9600;
+    font-size: 30px;
+    animation: comboParticleFly 1s ease-out forwards;
+}
+
+@keyframes comboParticleFly {
+    0% {
+        transform: translate(0, 0) scale(1) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translate(var(--tx), var(--ty)) scale(0) rotate(720deg);
+        opacity: 0;
+    }
+}
+
+/* 👑 KORONA NAD WARTOŚCIĄ KLOCKA */
+/* 👑 KORONA NAD WARTOŚCIĄ KLOCKA - POPRAWIONA */
+.block-crown {
+    position: absolute;
+    top: 2px; /* ✅ Wewnątrz klocka, przy górnej krawędzi */
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 14px; /* ✅ Trochę mniejsza */
+    line-height: 1;
+    z-index: 10;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+    pointer-events: none;
+}
+
+/* Mniejsza korona dla małych ekranów */
+@media (max-width: 380px) {
+    .block-crown {
+        font-size: 12px;
+        top: 1px;
+    }
+}
+</style>
+</head>
+<body>
+
+<div id="splash-screen" style="position: fixed; inset: 0; background: #0f172a; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease;">
+    <div style="width: 80px; height: 80px; border: 5px solid #1e293b; border-top-color: #38bdf8; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <h1 style="color: #38bdf8; font-family: 'Inter', sans-serif; margin-top: 20px; letter-spacing: 2px;">BLOCK MERGE</h1>
+    <p style="color: #94a3b8; font-size: 14px; margin-top: 10px;">Wczytywanie gry...</p>
+</div>
+
+<!-- ✅ COMBO OVERLAY -->
+<div id="combo-overlay">
+    <div class="combo-display">
+        <div class="combo-text" id="combo-text">COMBO</div>
+        <div class="combo-label" id="combo-label">AMAZING!</div>
+        <div class="combo-value" id="combo-value">+0</div>
+        <div class="combo-tap-hint">👆 Tap to continue</div>
+    </div>
+</div>
+
+
+<style>
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+</style>
+
+<script>
+// Ukrycie ekranu ładowania po załadowaniu strony
+window.addEventListener('load', () => {
+    const splash = document.getElementById('splash-screen');
+    setTimeout(() => {
+        splash.style.opacity = '0';
+        setTimeout(() => {
+            splash.style.display = 'none';
+            console.log('✅ Splash screen ukryty');
+        }, 500);
+    }, 500); // ✅ SKRÓCONE z 1000ms do 500ms
+});
+</script>
+
+    <div id="container">
+        <!-- Dolny pasek: next + kontrolki + skills -->
+        <div id="stats">
+    <!-- ✅ NOWE - Przycisk ustawień zamiast next-box -->
+    <button class="btn-skill btn-small" onclick="showSettings()" id="btn-settings" title="Settings" style="font-size: 20px;">
+        ⚙️
+    </button>
+    
+    <!-- Kontrolki -->
+    <div style="display: flex; gap: 6px;">
+        <button class="btn-skill btn-small" onclick="togglePause()" id="btn-pause" title="Pause">⏸</button>
+        <button class="btn-skill btn-small" onclick="showRanking('game')" id="btn-ranking" title="Ranking">🏆</button>
+        <button class="btn-skill btn-small" onclick="confirmNewGame()" id="btn-new-game" title="New Game">🔄</button>
+    </div>
+    
+    <!-- Skills (Bomba i Młotek) -->
+    <div style="display: flex; gap: 6px;">
+        <button class="btn-skill btn-small" id="btn-bomb" onclick="setMode('bomb')" title="Bomba - usuwa cały rząd">
+            💣 
+            <span class="badge" id="b-count">3</span>
+        </button>
+        <button class="btn-skill btn-small" id="btn-hammer" onclick="setMode('hammer')" title="Młotek - usuwa jeden klocek">
+            🔨 
+            <span class="badge" id="h-count">3</span>
+        </button>
+    </div>
+</div>
+
+
+        <!-- Plansza (teraz na pełną szerokość) -->
+        <div style="display: flex; justify-content: center;">
+            <div id="game"></div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="overlay active">
+        <div id="modal-content">
+            <h1 id="modal-title">BLOCK MERGE</h1>
+            <div id="modal-desc"></div>
+        </div>
+    </div>
+
+
+<script>
+
+// ✅ Cache z limitem pamięci
+const COLOR_CACHE = new Map();
+const MAX_CACHE_SIZE = 100;
+// ============================================================
+// 📦 SYSTEM WERSJONOWANIA APK
+// ============================================================
+
+const APP_VERSION = '1.0.3'; // ⚠️ ZMIEŃ PRZY KAŻDEJ AKTUALIZACJI!
+
+function checkAppVersion() {
+    const savedVersion = localStorage.getItem('app_version');
+    
+    if (savedVersion !== APP_VERSION) {
+        console.log('🔄 Aktualizacja:', savedVersion, '→', APP_VERSION);
+        
+        const saveGame = localStorage.getItem('merge_v3_save');
+        const playerName = localStorage.getItem('player_name');
+        const gameLang = localStorage.getItem('game_language');
+        
+        localStorage.clear();
+        
+        if (saveGame) localStorage.setItem('merge_v3_save', saveGame);
+        if (playerName) localStorage.setItem('player_name', playerName);
+        if (gameLang) localStorage.setItem('game_language', gameLang);
+        
+        localStorage.setItem('app_version', APP_VERSION);
+        console.log('✅ Cache wyczyszczony');
+    }
+}
+
+// ============================================================
+// 🔇 SYSTEM LOGÓW - wyłączony na Android
+// ============================================================
+
+const isAndroid = typeof Android !== 'undefined';
+const originalConsole = {
+    log: console.log,
+    warn: console.warn,
+    error: console.error,
+    info: console.info
+};
+
+if (isAndroid) {
+    // ✅ Na Androidzie - tylko błędy krytyczne
+    console.log = () => {};
+    console.info = () => {};
+    console.warn = () => {};
+    // console.error pozostaje aktywny dla debugowania
+    
+    console.error('📱 Android mode - logi wyłączone (tylko error)');
+} else {
+    // ✅ Na Windows/Desktop - wszystkie logi
+    console.log('💻 Desktop mode - wszystkie logi aktywne');
+}
+
+// Funkcja do wymuszenia logu (nawet na Android)
+function forceLog(...args) {
+    originalConsole.log(...args);
+}
+
+// ============================================================
+// 🌍 SYSTEM TŁUMACZEŃ - MUSI BYĆ NA POCZĄTKU!
+// ============================================================
+
+const TRANSLATIONS = {
+    en: {
+        code: 'en',
+        flag: '🇺🇸',
+        name: 'English',
+        ui: {
+            score: 'SCORE',
+            ranking: 'RANKING',
+            newGame: 'NEW GAME',
+            resume: 'RESUME',
+            start: 'START',
+            close: 'CLOSE',
+            continue: 'CONTINUE',
+            privacyPolicy: 'Privacy Policy',
+            noSavedGame: 'No saved game!',
+            enterNameMax: 'Enter your name (max 10 characters)!',
+            pause: 'PAUSE',
+            loading: 'Loading...',
+            noResults: 'No results',
+            gameOver: 'Game Over!',
+            yourScore: 'Your score',
+            savedInRanking: 'Score saved in ranking!',
+            failedToSave: 'Failed to save in ranking',
+            confirmRestart: 'Are you sure you want to restart?',
+            enterName: 'Enter your name...',
+            enterNamePrompt: 'Enter your name!',
+            welcomeBack: 'WELCOME BACK!',
+            howToPlay: 'HOW TO PLAY',
+            bomb: 'BOMB',
+            bombDesc: 'Destroys entire row',
+            hammer: 'HAMMER',
+            hammerDesc: 'Removes one block',
+            rewards: 'REWARDS',
+            availableBlocks: 'Available blocks',
+            levelUp: 'LEVEL {level}!',
+            removedAll: 'Removed all <b style="color: #ef4444;">{value}</b> blocks!',
+            addedNew: 'Added new <b style="color: #10b981;">{value}</b> block to pool!',
+            congratulations: 'Congratulations! Reached level <b>{level}</b>!',
+            youHaveScores: 'You have {count} scores in TOP 10!',
+            mergeBlocks: 'Merge blocks and reach new levels!',
+noBoardBlocks: 'No blocks on the board',
+        adNotAvailable: 'Ad temporarily unavailable. Try again later.',
+        daysToReward: '{count} {unit} to special reward!',
+        dayUnit: 'day',
+        daysUnit: 'days',
+        fullStreak: 'Full streak! Resets tomorrow',
+        adRewardReceived: 'Reward received!',
+        rewardItems: '+1 💣 +1 🔨',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Show more ({count})',
+            allResults: 'All results shown'
+
+        }
+    },
+    zh: {
+        code: 'zh',
+        flag: '🇨🇳',
+        name: '中文',
+        ui: {
+            score: '分数',
+            ranking: '排行榜',
+            newGame: '新游戏',
+            resume: '继续',
+            start: '开始',
+            close: '关闭',
+            continue: '继续',
+privacyPolicy: '隐私政策',
+            noSavedGame: '没有保存的游戏!',
+            enterNameMax: '请输入您的名字（最多10个字符）!',
+            pause: '暂停',
+            loading: '加载中...',
+            noResults: '无结果',
+            gameOver: '游戏结束!',
+            yourScore: '你的分数',
+            savedInRanking: '分数已保存到排行榜!',
+            failedToSave: '保存失败',
+            confirmRestart: '确定要重新开始吗?',
+            enterName: '输入你的名字...',
+            enterNamePrompt: '请输入名字!',
+            welcomeBack: '欢迎回来!',
+            howToPlay: '怎么玩',
+            bomb: '炸弹',
+            bombDesc: '毁坏整行',
+            hammer: '锤子',
+            hammerDesc: '移除一个方块',
+            rewards: '奖励',
+            availableBlocks: '可用方块',
+            levelUp: '等级 {level}!',
+            removedAll: '移除了所有 <b style="color: #ef4444;">{value}</b> 方块!',
+            addedNew: '添加了新的 <b style="color: #10b981;">{value}</b> 方块!',
+            congratulations: '恭喜!达到 <b>{level}</b> 级!',
+            youHaveScores: '你在前10名有 {count} 个分数!',
+            mergeBlocks: '合并方块并达到新级别!',
+            blockMerge: '方块合并',
+            showMore: '显示更多 ({count})',
+noBoardBlocks: '棋盘上没有方块',
+adNotAvailable: '广告暂时不可用，请稍后再试。',
+daysToReward: '距离特殊奖励还有 {count} {unit}！',
+dayUnit: '天',
+daysUnit: '天',
+fullStreak: '你已达成完整连续奖励！明天将重置为 1',
+adRewardReceived: '奖励已获得！',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: '已显示所有结果'
+        }
+    },
+    ja: {
+        code: 'ja',
+        flag: '🇯🇵',
+        name: '日本語',
+        ui: {
+            score: 'スコア',
+            ranking: 'ランキング',
+            newGame: '新しいゲーム',
+            resume: '再開',
+            start: 'スタート',
+            close: '閉じる',
+            continue: '続ける',
+ privacyPolicy: 'プライバシーポリシー',
+            noSavedGame: '保存されたゲームはありません!',
+            enterNameMax: '名前を入力してください（最大10文字）!',
+            pause: '一時停止',
+            loading: '読み込み中...',
+            noResults: '結果なし',
+            gameOver: 'ゲームオーバー!',
+            yourScore: 'あなたのスコア',
+            savedInRanking: 'スコアがランキングに保存されました!',
+            failedToSave: '保存に失敗しました',
+            confirmRestart: '本当に再スタートしますか?',
+            enterName: '名前を入力...',
+            enterNamePrompt: '名前を入力してください!',
+            welcomeBack: 'おかえりなさい!',
+            howToPlay: '遊び方',
+            bomb: '爆弾',
+            bombDesc: '行全体を破壊',
+            hammer: 'ハンマー',
+            hammerDesc: 'ブロックを1つ削除',
+            rewards: '報酬',
+            availableBlocks: '利用可能なブロック',
+            levelUp: 'レベル {level}!',
+            removedAll: '<b style="color: #ef4444;">{value}</b> ブロックを全て削除!',
+            addedNew: '新しい <b style="color: #10b981;">{value}</b> ブロックを追加!',
+            congratulations: 'おめでとう!レベル <b>{level}</b> に到達!',
+            youHaveScores: 'TOP 10に{count}のスコアがあります!',
+            mergeBlocks: 'ブロックを結合して新しいレベルに達しましょう!',
+            blockMerge: 'ブロックマージ',
+            showMore: 'もっと見る ({count})',
+noBoardBlocks: '盤面にブロックがありません',
+adNotAvailable: '広告は現在利用できません。しばらくしてから再試行してください。',
+daysToReward: '特別報酬まであと {count} {unit}！',
+dayUnit: '日',
+daysUnit: '日',
+fullStreak: 'フルストリーク達成！明日1にリセットされます',
+adRewardReceived: '報酬を獲得しました！',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'すべての結果を表示'
+        }
+    },
+    ko: {
+        code: 'ko',
+        flag: '🇰🇷',
+        name: '한국어',
+        ui: {
+            score: '점수',
+            ranking: '순위',
+            newGame: '새 게임',
+            resume: '계속',
+            start: '시작',
+            close: '닫기',
+            continue: '계속',
+privacyPolicy: '개인정보 보호정책',
+            noSavedGame: '저장된 게임이 없습니다!',
+            enterNameMax: '이름을 입력하세요 (최대 10자)!',
+            pause: '일시정지',
+            loading: '로딩 중...',
+            noResults: '결과 없음',
+            gameOver: '게임 오버!',
+            yourScore: '당신의 점수',
+            savedInRanking: '순위에 점수가 저장되었습니다!',
+            failedToSave: '저장 실패',
+            confirmRestart: '정말로 다시 시작하시겠습니까?',
+            enterName: '이름을 입력하세요...',
+            enterNamePrompt: '이름을 입력해 주세요!',
+            welcomeBack: '다시 오신 것을 환영합니다!',
+            howToPlay: '게임 방법',
+            bomb: '폭탄',
+            bombDesc: '전체 행 파괴',
+            hammer: '망치',
+            hammerDesc: '블록 하나 제거',
+            rewards: '보상',
+            availableBlocks: '사용 가능한 블록',
+            levelUp: '레벨 {level}!',
+            removedAll: '모든 <b style="color: #ef4444;">{value}</b> 블록을 제거했습니다!',
+            addedNew: '새로운 <b style="color: #10b981;">{value}</b> 블록을 추가했습니다!',
+            congratulations: '축하합니다! 레벨 <b>{level}</b>에 도달했습니다!',
+            youHaveScores: 'TOP 10에 {count}개의 점수가 있습니다!',
+            mergeBlocks: '블록을 합쳐서 새로운 레벨에 도달하세요!',
+            blockMerge: '블록 머지',
+            showMore: '더 보기 ({count})',
+noBoardBlocks: '보드에 블록이 없습니다',
+adNotAvailable: '광고를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.',
+daysToReward: '특별 보상까지 {count} {unit} 남았습니다!',
+dayUnit: '일',
+daysUnit: '일',
+fullStreak: '완전한 스트릭을 달성했습니다! 내일 1로 초기화됩니다',
+adRewardReceived: '보상을 받았습니다!',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: '모든 결과 표시됨'
+        }
+    },
+    es: {
+        code: 'es',
+        flag: '🇪🇸',
+        name: 'Español',
+        ui: {
+            score: 'PUNTUACIÓN',
+            ranking: 'CLASIFICACIÓN',
+            newGame: 'NUEVO JUEGO',
+            resume: 'REANUDAR',
+            start: 'COMENZAR',
+            close: 'CERRAR',
+            continue: 'CONTINUAR',
+ privacyPolicy: 'Política de Privacidad',
+            noSavedGame: '¡No hay juego guardado!',
+            enterNameMax: '¡Ingresa tu nombre (máximo 10 caracteres)!',
+            pause: 'PAUSA',
+            loading: 'Cargando...',
+            noResults: 'Sin resultados',
+            gameOver: '¡Juego Terminado!',
+            yourScore: 'Tu puntuación',
+            savedInRanking: '¡Puntuación guardada en clasificación!',
+            failedToSave: 'Error al guardar',
+            confirmRestart: '¿Seguro que quieres reiniciar?',
+            enterName: 'Ingresa tu nombre...',
+            enterNamePrompt: '¡Ingresa tu nombre!',
+            welcomeBack: '¡BIENVENIDO DE NUEVO!',
+            howToPlay: 'CÓMO JUGAR',
+            bomb: 'BOMBA',
+            bombDesc: 'Destruye fila entera',
+            hammer: 'MARTILLO',
+            hammerDesc: 'Elimina un bloque',
+            rewards: 'RECOMPENSAS',
+            availableBlocks: 'Bloques disponibles',
+            levelUp: '¡NIVEL {level}!',
+            removedAll: '¡Eliminados todos los bloques <b style="color: #ef4444;">{value}</b>!',
+            addedNew: '¡Añadido nuevo bloque <b style="color: #10b981;">{value}</b>!',
+            congratulations: '¡Felicitaciones! ¡Alcanzaste nivel <b>{level}</b>!',
+            youHaveScores: '¡Tienes {count} puntuaciones en TOP 10!',
+            mergeBlocks: '¡Combina bloques y alcanza nuevos niveles!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Mostrar más ({count})',
+noBoardBlocks: 'No hay bloques en el tablero',
+adNotAvailable: 'El anuncio no está disponible temporalmente. Inténtalo de nuevo más tarde.',
+daysToReward: '¡{count} {unit} para una recompensa especial!',
+dayUnit: 'día',
+daysUnit: 'días',
+fullStreak: '¡Tienes una racha completa! Mañana se reiniciará a 1',
+adRewardReceived: '¡Recompensa recibida!',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'Todos los resultados mostrados'
+		        
+}
+    },
+    pt: {
+        code: 'pt',
+        flag: '🇧🇷',
+        name: 'Português',
+        ui: {
+            score: 'PONTUAÇÃO',
+            ranking: 'RANKING',
+            newGame: 'NOVO JOGO',
+            resume: 'RETOMAR',
+            start: 'INICIAR',
+            close: 'FECHAR',
+            continue: 'CONTINUAR',
+privacyPolicy: 'Política de Privacidade',
+            noSavedGame: 'Nenhum jogo salvo!',
+            enterNameMax: 'Digite seu nome (máximo 10 caracteres)!',
+            pause: 'PAUSA',
+            loading: 'Carregando...',
+            noResults: 'Sem resultados',
+            gameOver: 'Fim de Jogo!',
+            yourScore: 'Sua pontuação',
+            savedInRanking: 'Pontuação salva no ranking!',
+            failedToSave: 'Falha ao salvar',
+            confirmRestart: 'Tem certeza que quer reiniciar?',
+            enterName: 'Digite seu nome...',
+            enterNamePrompt: 'Digite seu nome!',
+            welcomeBack: 'BEM-VINDO DE VOLTA!',
+            howToPlay: 'COMO JOGAR',
+            bomb: 'BOMBA',
+            bombDesc: 'Destrói linha inteira',
+            hammer: 'MARTELO',
+            hammerDesc: 'Remove um bloco',
+            rewards: 'RECOMPENSAS',
+            availableBlocks: 'Blocos disponíveis',
+            levelUp: 'NÍVEL {level}!',
+            removedAll: 'Removidos todos os blocos <b style="color: #ef4444;">{value}</b>!',
+            addedNew: 'Adicionado novo bloco <b style="color: #10b981;">{value}</b>!',
+            congratulations: 'Parabéns! Alcançou nível <b>{level}</b>!',
+            youHaveScores: 'Você tem {count} pontuações no TOP 10!',
+            mergeBlocks: 'Combine blocos e alcance novos níveis!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Mostrar mais ({count})',
+noBoardBlocks: 'Não há blocos no tabuleiro',
+adNotAvailable: 'O anúncio está temporariamente indisponível. Tente novamente mais tarde.',
+daysToReward: '{count} {unit} para a recompensa especial!',
+dayUnit: 'dia',
+daysUnit: 'dias',
+fullStreak: 'Você completou a sequência! Amanhã será redefinida para 1',
+adRewardReceived: 'Recompensa recebida!',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'Todos os resultados exibidos'
+        }
+    },
+    de: {
+        code: 'de',
+        flag: '🇩🇪',
+        name: 'Deutsch',
+        ui: {
+            score: 'PUNKTZAHL',
+            ranking: 'RANGLISTE',
+            newGame: 'NEUES SPIEL',
+            resume: 'FORTSETZEN',
+            start: 'START',
+            close: 'SCHLIEẞEN',
+            continue: 'WEITER',
+privacyPolicy: 'Datenschutzrichtlinie',
+            noSavedGame: 'Kein gespeichertes Spiel!',
+            enterNameMax: 'Gib deinen Namen ein (max. 10 Zeichen)!',
+            pause: 'PAUSE',
+            loading: 'Lädt...',
+            noResults: 'Keine Ergebnisse',
+            gameOver: 'Spiel Vorbei!',
+            yourScore: 'Deine Punktzahl',
+            savedInRanking: 'Punktzahl in Rangliste gespeichert!',
+            failedToSave: 'Speichern fehlgeschlagen',
+            confirmRestart: 'Möchtest du wirklich neu starten?',
+            enterName: 'Gib deinen Namen ein...',
+            enterNamePrompt: 'Bitte Namen eingeben!',
+            welcomeBack: 'WILLKOMMEN ZURÜCK!',
+            howToPlay: 'SO SPIELT MAN',
+            bomb: 'BOMBE',
+            bombDesc: 'Zerstört ganze Reihe',
+            hammer: 'HAMMER',
+            hammerDesc: 'Entfernt einen Block',
+            rewards: 'BELOHNUNGEN',
+            availableBlocks: 'Verfügbare Blöcke',
+            levelUp: 'LEVEL {level}!',
+            removedAll: 'Alle <b style="color: #ef4444;">{value}</b> Blöcke entfernt!',
+            addedNew: 'Neuer <b style="color: #10b981;">{value}</b> Block hinzugefügt!',
+            congratulations: 'Glückwunsch! Level <b>{level}</b> erreicht!',
+            youHaveScores: 'Du hast {count} Punktzahlen in TOP 10!',
+            mergeBlocks: 'Kombiniere Blöcke und erreiche neue Level!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Mehr anzeigen ({count})',
+noBoardBlocks: 'Keine Blöcke auf dem Spielfeld',
+adNotAvailable: 'Werbung ist momentan nicht verfügbar. Bitte versuche es später erneut.',
+daysToReward: '{count} {unit} bis zur besonderen Belohnung!',
+dayUnit: 'Tag',
+daysUnit: 'Tage',
+fullStreak: 'Du hast eine volle Serie! Morgen wird sie auf 1 zurückgesetzt',
+adRewardReceived: 'Belohnung erhalten!',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'Alle Ergebnisse angezeigt'
+        }
+    },
+    fr: {
+        code: 'fr',
+        flag: '🇫🇷',
+        name: 'Français',
+        ui: {
+            score: 'SCORE',
+            ranking: 'CLASSEMENT',
+            newGame: 'NOUVEAU JEU',
+            resume: 'REPRENDRE',
+            start: 'DÉMARRER',
+            close: 'FERMER',
+            continue: 'CONTINUER',
+privacyPolicy: 'Politique de Confidentialité',
+            noSavedGame: 'Aucun jeu sauvegardé!',
+            enterNameMax: 'Entrez votre nom (max 10 caractères)!',
+            pause: 'PAUSE',
+            loading: 'Chargement...',
+            noResults: 'Aucun résultat',
+            gameOver: 'Jeu Terminé!',
+            yourScore: 'Votre score',
+            savedInRanking: 'Score sauvegardé dans le classement!',
+            failedToSave: 'Échec de la sauvegarde',
+            confirmRestart: 'Voulez-vous vraiment recommencer?',
+            enterName: 'Entrez votre nom...',
+            enterNamePrompt: 'Entrez votre nom!',
+            welcomeBack: 'BON RETOUR!',
+            howToPlay: 'COMMENT JOUER',
+            bomb: 'BOMBE',
+            bombDesc: 'Détruit toute la ligne',
+            hammer: 'MARTEAU',
+            hammerDesc: 'Enlève un bloc',
+            rewards: 'RÉCOMPENSES',
+            availableBlocks: 'Blocs disponibles',
+            levelUp: 'NIVEAU {level}!',
+            removedAll: 'Tous les blocs <b style="color: #ef4444;">{value}</b> supprimés!',
+            addedNew: 'Nouveau bloc <b style="color: #10b981;">{value}</b> ajouté!',
+            congratulations: 'Félicitations! Niveau <b>{level}</b> atteint!',
+            youHaveScores: 'Vous avez {count} scores dans le TOP 10!',
+            mergeBlocks: 'Fusionnez les blocs et atteignez de nouveaux niveaux!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Afficher plus ({count})',
+noBoardBlocks: 'Aucun bloc sur le plateau',
+adNotAvailable: 'La publicité est temporairement indisponible. Réessayez plus tard.',
+daysToReward: '{count} {unit} avant la récompense spéciale !',
+dayUnit: 'jour',
+daysUnit: 'jours',
+fullStreak: 'Tu as une série complète ! Elle sera réinitialisée à 1 demain',
+adRewardReceived: 'Récompense reçue !',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'Tous les résultats affichés'
+        }
+    },
+    ru: {
+        code: 'ru',
+        flag: '🇷🇺',
+        name: 'Русский',
+        ui: {
+            score: 'СЧЕТ',
+            ranking: 'Рейтинг',
+            newGame: 'НОВАЯ ИГРА',
+            resume: 'Продолжить',
+            start: 'Старт',
+            close: 'Закрыть',
+            continue: 'Продолжить',
+privacyPolicy: 'Политика Конфиденциальности',
+            noSavedGame: 'Нет сохранённой игры!',
+            enterNameMax: 'Введите имя (макс. 10 символов)!',
+            pause: 'Пауза',
+            loading: 'Загрузка...',
+            noResults: 'Нет результатов',
+            gameOver: 'Игра Закончена!',
+            yourScore: 'Ваш результат',
+            savedInRanking: 'Результат сохранён в рейтинге!',
+            failedToSave: 'Ошибка сохранения',
+            confirmRestart: 'Вы уверены, что хотите начать заново?',
+            enterName: 'Введите ваше имя...',
+            enterNamePrompt: 'Введите имя!',
+            welcomeBack: 'ДОБРО ПОЖАЛОВАТЬ!',
+            howToPlay: 'КАК ИГРАТЬ',
+            bomb: 'БОМБА',
+            bombDesc: 'Уничтожает весь ряд',
+            hammer: 'МОЛОТ',
+            hammerDesc: 'Удаляет один блок',
+            rewards: 'НАГРАДЫ',
+            availableBlocks: 'Доступные блоки',
+            levelUp: 'УРОВЕНЬ {level}!',
+            removedAll: 'Удалены все блоки <b style="color: #ef4444;">{value}</b>!',
+            addedNew: 'Добавлен новый блок <b style="color: #10b981;">{value}</b>!',
+            congratulations: 'Поздравляем! Достигнут уровень <b>{level}</b>!',
+            youHaveScores: 'У вас {count} результатов в TOP 10!',
+            mergeBlocks: 'Объединяйте блоки и достигайте новых уровней!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Показать ещё ({count})',
+noBoardBlocks: 'На поле нет блоков',
+adNotAvailable: 'Реклама временно недоступна. Попробуйте позже.',
+daysToReward: '{count} {unit} до специальной награды!',
+dayUnit: 'день',
+daysUnit: 'дней',
+fullStreak: 'У тебя полный стрик! Завтра он сбросится до 1',
+adRewardReceived: 'Награда получена!',
+rewardItems: '+1 💣 +1 🔨',
+            allResults: 'Все результаты показаны'
+        }
+    },
+    pl: {
+        code: 'pl',
+        flag: '🇵🇱',
+        name: 'Polski',
+        ui: {
+            score: 'WYNIK',
+            ranking: 'RANKING',
+            newGame: 'NOWA GRA',
+            resume: 'WZNÓW',
+            start: 'START',
+            close: 'ZAMKNIJ',
+            continue: 'KONTYNUUJ',
+ exitConfirm: 'Czy na pewno chcesz wyjść?',
+            yes: 'Tak',
+            no: 'Nie',
+            you: 'Ty',
+  privacyPolicy: 'Polityka Prywatności',
+            noSavedGame: 'Brak zapisanej gry!',
+            enterNameMax: 'Podaj imię (max 10 znaków)!',
+            pause: 'PAUZA',
+            loading: 'Ładowanie...',
+            noResults: 'Brak wyników',
+            gameOver: 'Koniec Gry!',
+            yourScore: 'Twój wynik',
+            savedInRanking: 'Wynik zapisany w rankingu!',
+            failedToSave: 'Nie udało się zapisać',
+            confirmRestart: 'Czy na pewno chcesz zacząć od nowa?',
+            enterName: 'Twoje imię...',
+            enterNamePrompt: 'Podaj imię!',
+            welcomeBack: 'WITAJ PONOWNIE!',
+            howToPlay: 'JAK GRAĆ',
+            bomb: 'BOMBA',
+            bombDesc: 'Niszczy cały rząd',
+            hammer: 'MŁOTEK',
+            hammerDesc: 'Usuwa jeden klocek',
+            rewards: 'NAGRODY',
+            availableBlocks: 'Dostępne klocki',
+            levelUp: 'POZIOM {level}!',
+            removedAll: 'Usunięto wszystkie klocki <b style="color: #ef4444;">{value}</b>!',
+            addedNew: 'Dodano nowy klocek <b style="color: #10b981;">{value}</b>!',
+            congratulations: 'Gratulacje! Osiągnięto poziom <b>{level}</b>!',
+            youHaveScores: 'Masz {count} wyników w TOP 10!',
+            mergeBlocks: 'Łącz klocki i zdobywaj poziomy!',
+            blockMerge: 'BLOCK MERGE',
+            showMore: 'Pokaż więcej ({count})',
+            allResults: 'Wszystkie wyniki'
+        }
+    }
+};
+
+// ============================================================
+// 🎁 SYSTEM CODZIENNYCH NAGRÓD
+// ============================================================
+
+const DAILY_REWARDS = {
+    lastClaimed: null,
+    streak: 0,
+    claimedToday: false
+};
+
+function loadDailyRewards() {
+    // ✅ NIE UKRYWAJ topBar tutaj - pokaże się po rozpoczęciu gry
+    
+    const saved = localStorage.getItem('daily_rewards');
+    if (saved) {
+        const data = JSON.parse(saved);
+        DAILY_REWARDS.lastClaimed = data.lastClaimed;
+        DAILY_REWARDS.streak = data.streak || 0;
+    }
+    checkDailyReward();
+}
+
+function saveDailyRewards() {
+    localStorage.setItem('daily_rewards', JSON.stringify({
+        lastClaimed: DAILY_REWARDS.lastClaimed,
+        streak: DAILY_REWARDS.streak
+    }));
+}
+
+function getTodayString() {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+}
+
+function checkDailyReward() {
+    const today = getTodayString();
+    
+    console.log('🔍 checkDailyReward - today:', today, 'lastClaimed:', DAILY_REWARDS.lastClaimed);
+    
+    if (DAILY_REWARDS.lastClaimed === today) {
+        DAILY_REWARDS.claimedToday = true;
+        console.log('✅ Nagroda dziś już odebrana - wywołuję showAlreadyClaimedMessage()');
+        showAlreadyClaimedMessage();
+    } else {
+        // Sprawdź streak
+        if (DAILY_REWARDS.lastClaimed) {
+            const lastDate = new Date(DAILY_REWARDS.lastClaimed);
+            const todayDate = new Date(today);
+            const diffDays = Math.floor((todayDate - lastDate) / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 1) {
+                // Kontynuacja streaku
+                DAILY_REWARDS.streak++;
+            } else if (diffDays > 1) {
+                // Przerwany streak
+                DAILY_REWARDS.streak = 1;
+            }
+        } else {
+            // Pierwszy raz
+            DAILY_REWARDS.streak = 1;
+        }
+        
+        DAILY_REWARDS.claimedToday = false;
+        showDailyRewardModal();
+    }
+}
+
+function showAlreadyClaimedMessage() {
+    console.log('🎁 showAlreadyClaimedMessage() wywoływana');
+    
+    if (!dom.modal || !dom.modalTitle || !dom.modalDesc) {
+        console.error('❌ Elementy DOM nie są gotowe!');
+        setTimeout(() => showAlreadyClaimedMessage(), 100);
+        return;
+    }
+    
+    // ✅ OBLICZ DNI DO KOŃCA STREAKU
+    const daysToReward = Math.max(0, 5 - DAILY_REWARDS.streak);
+    const streakInfo = daysToReward > 0 
+        ? `📅 ${daysToReward} ${daysToReward === 1 ? 'dzień' : 'dni'} do specjalnej nagrody!`
+        : '🔥 Masz pełny streak! Jutro zresetuje się do 1';
+    
+    const messages = {
+        pl: {
+            title: 'BONUS ODEBRANY',
+            msg: 'Dzienny bonus został już odebrany!',
+            comeback: 'Wróć jutro po więcej nagród',
+            closing: 'Zamykanie za',
+            streak: streakInfo
+        },
+        en: {
+            title: 'BONUS CLAIMED',
+            msg: 'Daily bonus already claimed!',
+            comeback: 'Come back tomorrow for more rewards',
+            closing: 'Closing in',
+            streak: daysToReward > 0 
+                ? `📅 ${daysToReward} ${daysToReward === 1 ? 'day' : 'days'} to special reward!`
+                : '🔥 Full streak! Resets tomorrow'
+        }
+        // ... dodaj tłumaczenia dla innych języków
+    };
+    
+    const lang = messages[currentLang] || messages.en;
+    
+    dom.modalTitle.innerHTML = `
+        <div style="font-size: 60px; margin-bottom: 10px;">✅</div>
+        <div style="font-size: 28px; color: #10b981; font-weight: 800;">
+            ${lang.title}
+        </div>
+    `;
+    
+    dom.modalDesc.innerHTML = `
+        <div style="margin: 25px 0;">
+            <div style="font-size: 18px; color: #cbd5e1; margin-bottom: 15px;">
+                ${lang.msg}
+            </div>
+            
+            <!-- ✅ STREAK INFO -->
+            <div style="font-size: 16px; color: #fbbf24; background: rgba(251, 191, 36, 0.1); padding: 12px; border-radius: 10px; margin: 15px 0; border: 2px solid rgba(251, 191, 36, 0.3);">
+                🔥 Streak: ${DAILY_REWARDS.streak}/5<br>
+                <small style="font-size: 14px; color: #94a3b8;">${lang.streak}</small>
+            </div>
+            
+            <div style="font-size: 14px; color: #94a3b8; background: rgba(15, 23, 42, 0.6); padding: 12px; border-radius: 10px; margin-top: 15px;">
+                🕐 ${lang.comeback}
+            </div>
+            
+            <div style="margin-top: 20px; font-size: 48px; font-weight: 900; color: #38bdf8; animation: pulse 1s ease-in-out infinite;" id="countdown-timer">
+                3
+            </div>
+            <div style="font-size: 14px; color: #64748b; margin-top: 5px;">
+                ${lang.closing}...
+            </div>
+        </div>
+    `;
+    
+    dom.modal.classList.add('active');
+    dom.modal.style.display = 'flex';
+    dom.modal.style.zIndex = '100';
+    
+    console.log('✅ Modal shown - rozpoczynam odliczanie');
+    
+    let countdown = 3;
+    const countdownElement = document.getElementById('countdown-timer');
+    
+    const skipCountdown = () => {
+        clearInterval(countdownInterval);
+        dom.modal.classList.remove('active');
+        dom.modal.style.display = '';
+        dom.modal.removeEventListener('click', skipCountdown);
+        showStartMenu();
+        console.log('👆 Użytkownik pominął odliczanie');
+    };
+    
+        dom.modal.addEventListener('click', skipCountdown);
+    
+    // ✅ Zarejestruj interval globalnie żeby móc go czyszczić
+    window.countdownInterval = setInterval(() => {
+        countdown--;
+        
+        if (countdown > 0) {
+            countdownElement.textContent = countdown;
+            console.log(`⏰ Odliczanie: ${countdown}`);
+            vibrate(30);
+        } else {
+            clearInterval(window.countdownInterval);
+            window.countdownInterval = null; // ✅ Wyczyść referencję
+            console.log('⏰ Odliczanie zakończone - zamykam modal');
+            
+            dom.modal.classList.remove('active');
+            dom.modal.style.display = '';
+            showStartMenu();
+        }
+    }, 1000);
+}
+
+function showDailyRewardModal() {
+    const streakDay = DAILY_REWARDS.streak;
+    const reward = streakDay >= 5 ? { bombs: 10, hammers: 10 } : { bombs: 1, hammers: 1 };
+    
+    dom.modalTitle.innerHTML = `
+        <div style="font-size: 60px; margin-bottom: 10px;">🎁</div>
+        <div style="font-size: 28px; color: #fbbf24; font-weight: 800;">
+            ${currentLang === 'pl' ? 'CODZIENNY BONUS!' : 'DAILY BONUS!'}
+        </div>
+    `;
+    
+    let streakText = '';
+    if (streakDay >= 5) {
+        streakText = `<div style="background: linear-gradient(135deg, #fbbf24, #f59e0b); padding: 15px; border-radius: 12px; margin: 20px 0; animation: pulse-glow 1s ease-in-out infinite;">
+            <div style="font-size: 24px; color: #000; font-weight: 800;">🔥 STREAK 5 DNI! 🔥</div>
+            <div style="font-size: 14px; color: #000; margin-top: 5px;">Specjalna nagroda!</div>
+        </div>`;
+    } else {
+        const daysLeft = 5 - streakDay;
+        streakText = `<div style="font-size: 16px; color: #94a3b8; margin: 15px 0;">
+            Dzień <b style="color: #fbbf24;">${streakDay}</b> / 5<br>
+            <small style="font-size: 14px;">📅 Jeszcze ${daysLeft} ${daysLeft === 1 ? 'dzień' : 'dni'} do specjalnej nagrody!</small>
+        </div>`;
+    }
+    
+    dom.modalDesc.innerHTML = `
+        ${streakText}
+        
+        <div style="background: rgba(15, 23, 42, 0.6); padding: 20px; border-radius: 15px; margin: 20px 0;">
+            <div style="font-size: 18px; color: #fbbf24; margin-bottom: 15px; font-weight: 700;">
+                ${currentLang === 'pl' ? 'Otrzymujesz:' : 'You receive:'}
+            </div>
+            <div style="display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                <div class="reward-badge" style="font-size: 20px;">
+                    💣 +${reward.bombs}
+                </div>
+                <div class="reward-badge" style="font-size: 20px;">
+                    🔨 +${reward.hammers}
+                </div>
+            </div>
+        </div>
+        
+        <button class="btn-skill modal-btn" id="claim-reward-btn" onclick="claimDailyReward(${reward.bombs}, ${reward.hammers})"
+                style="margin-top: 20px; width: 100%; background: linear-gradient(135deg, #10b981, #059669); border-color: #10b981; font-size: 18px; font-weight: 700; box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);">
+            🎁 ${currentLang === 'pl' ? 'ODBIERZ BONUS' : 'CLAIM BONUS'}
+        </button>
+    `;
+    
+    dom.modal.classList.add('active');
+}
+
+function claimDailyReward(bombs, hammers) {
+    const btn = document.getElementById('claim-reward-btn');
+    if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = '0.5';
+        btn.style.cursor = 'not-allowed';
+    }
+    
+    if (DAILY_REWARDS.claimedToday) {
+        console.warn('⚠️ Próba ponownego odebrania nagrody!');
+        return;
+    }
+    
+    vibrate([100, 50, 100, 50, 200]);
+    createFireworks();
+    setTimeout(() => createConfetti(), 200);
+    
+    DAILY_REWARDS.lastClaimed = getTodayString();
+    DAILY_REWARDS.claimedToday = true;
+    
+    // ✅ POPRAWKA: Resetuj streak tylko gdy był >= 5
+    if (DAILY_REWARDS.streak >= 5) {
+        DAILY_REWARDS.streak = 1; // Zresetuj do 1 po odebraniu nagrody za 5 dni
+    }
+    
+    saveDailyRewards();
+    
+    // ✅ POPRAWKA: Dodaj nagrody NATYCHMIAST do obecnej sesji
+    S.bombs += bombs;
+    S.hammers += hammers;
+    updateSkillBadges(); // Zaktualizuj wyświetlanie
+    
+    // ✅ DODATKOWO zapisz do sessionStorage jako backup
+    sessionStorage.setItem('pending_daily_reward', JSON.stringify({
+        bombs: bombs,
+        hammers: hammers
+    }));
+    
+ // ✅ NOWY KOD:
+DAILY_REWARDS.lastClaimed = getTodayString();
+DAILY_REWARDS.claimedToday = true;
+saveDailyRewards(); // Zapisz w localStorage
+
+// ✅ INFORMUJ ANDROID
+if (typeof Android !== 'undefined' && Android.saveBonusClaimed) {
+    try {
+        Android.saveBonusClaimed();
+        console.log('✅ Android: Bonus odebrany zapisany');
+    } catch (e) {
+        console.error('❌ Błąd zapisu bonusu Android:', e);
+    }
+}
+
+    dom.modalDesc.innerHTML = `
+        <div style="font-size: 60px; margin: 30px 0;">✅</div>
+        <div style="font-size: 24px; color: #10b981; font-weight: 800; margin-bottom: 20px;">
+            ${currentLang === 'pl' ? 'BONUS ODEBRANY!' : 'BONUS CLAIMED!'}
+        </div>
+        <div style="color: #94a3b8;">
+            ${currentLang === 'pl' ? 'Nagrody zostały dodane!' : 'Rewards have been added!'}
+        </div>
+    `;
+    
+    showStartMenu();
+}
+
+
+// ✅ WYKRYWANIE JĘZYKA
+let currentLang = 'en';
+
+function detectLanguage() {
+    const saved = localStorage.getItem('game_language');
+    if (saved && TRANSLATIONS[saved]) {
+        return saved;
+    }
+    
+    const browserLang = navigator.language || navigator.userLanguage;
+    const langCode = browserLang.split('-')[0].toLowerCase();
+    
+    if (TRANSLATIONS[langCode]) {
+        return langCode;
+    }
+    
+    return 'en';
+}
+
+function t(key) {
+    const keys = key.split('.');
+    let value = TRANSLATIONS[currentLang];
+    
+    for (const k of keys) {
+        value = value?.[k];
+        if (value === undefined) {
+            console.warn(`Missing translation: ${key} for ${currentLang}`);
+            return key;
+        }
+    }
+    
+    return value;
+}
+
+function getFlag(langCode) {
+    return TRANSLATIONS[langCode]?.flag || TRANSLATIONS['en'].flag;
+}
+
+// ✅ Inicjalizacja języka
+currentLang = detectLanguage();
+console.log('🌍 Język:', currentLang, TRANSLATIONS[currentLang].name);
+
+function showExitConfirmDialog() {
+    S.paused = true;
+    stopAnimation();
+    
+    dom.modalTitle.innerHTML = `<div style="font-size: 40px; margin-bottom: 15px;">⚠️</div>`;
+    dom.modalDesc.innerHTML = `
+        <p style="font-size: 16px; margin-bottom: 25px; line-height: 1.6;">
+            ${t('ui.exitConfirm')}
+        </p>
+        
+        <div class="modal-buttons-row">
+            <button class="btn-skill modal-btn" onclick="confirmExit()" 
+                    style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444;">
+                ${t('ui.yes')}
+            </button>
+            
+            <button class="btn-skill modal-btn" onclick="cancelExit()"
+                    style="background: rgba(16, 185, 129, 0.2); border-color: #10b981;">
+                ${t('ui.no')}
+            </button>
+        </div>
+    `;
+    dom.modal.classList.add('active');
+}
+
+function confirmExit() {
+    saveGame();
+    // Zamknij aplikację (Android)
+    if (typeof Android !== 'undefined') {
+        Android.exitApp();
+    } else {
+        window.close(); // Web
+    }
+}
+
+function cancelExit() {
+    closeModal();
+}
+
+function updateUILanguage() {
+    document.getElementById('label-score').textContent = t('ui.score');
+    document.getElementById('btn-pause').title = t('ui.pause');
+    document.getElementById('btn-ranking').title = t('ui.ranking');
+    document.getElementById('btn-new-game').title = t('ui.newGame');
+    document.getElementById('btn-bomb').title = `${t('ui.bomb')} - ${t('ui.bombDesc')}`;
+    document.getElementById('btn-hammer').title = `${t('ui.hammer')} - ${t('ui.hammerDesc')}`;
+    
+    // Aktualizuj tekst przycisku reklamy
+    const adText = document.getElementById('ad-text');
+    if (adText) {
+        adText.textContent = currentLang === 'pl' ? 'Oglądaj' : 
+                            currentLang === 'es' ? 'Ver anuncio' :
+                            currentLang === 'de' ? 'Werbung' :
+                            currentLang === 'fr' ? 'Voir pub' :
+                            'Watch Ad';
+    }
+}
+
+
+// ============================================================
+// RESZTA KODU GRY (adjustGameSize, firebaseConfig, itp.)
+// ============================================================
+
+function adjustGameSize() {
+    const container = document.getElementById('container');
+    const game = document.getElementById('game');
+    const maxWidth = Math.min(window.innerWidth - 40, 400);
+    
+    if (maxWidth < 340) {
+        const scale = maxWidth / 340;
+        container.style.transform = `scale(${scale})`;
+        container.style.transformOrigin = 'top center';
+    }
+}
+
+// ... reszta kodu
+
+
+// ✅ DODAJ na początku skryptu
+
+window.addEventListener('resize', adjustGameSize);
+window.addEventListener('orientationchange', adjustGameSize);
+
+/*window.firebaseConfig = {
+
+    apiKey: "AIzaSyAMAk0vSGYqJoQAojkhIaogz3W0g0sWTeo",
+    authDomain: "project-6132215168328821921.firebaseapp.com",
+databaseURL: "https://project-6132215168328821921-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "project-6132215168328821921",
+    storageBucket: "project-6132215168328821921.firebasestorage.app",
+    messagingSenderId: "375398501516"
+
+};*/
+
+
+//     ...
+// };
+
+// ✅ ZASTĄP TYM (na początku <script>):
+// Funkcja do pobrania konfiguracji Firebase
+async function initializeFirebase() {
+    try {
+        // Próba pobrania z serwera (dla wersji webowej)
+        const response = await fetch('/firebase-config.json');
+        if (response.ok) {
+            const config = await response.json();
+            return firebase.initializeApp(config);
+        }
+    } catch (error) {
+        console.warn('Nie można pobrać konfiguracji z serwera');
+    }
+    
+    // Fallback - zakodowana konfiguracja (dla APK)
+    // UWAGA: To nie jest idealne zabezpieczenie, ale lepsze niż nic
+    const encodedConfig = 'QUl6YVN5QU1BazB2U0dZcUpvUUFvamtoSWFvZ3ozVzBnMHNXVGVvfHByb2plY3QtNjEzMjIxNTE2ODMyODgyMTkyMS5maXJlYmFzZWFwcC5jb218aHR0cHM6Ly9wcm9qZWN0LTYxMzIyMTUxNjgzMjg4MjE5MjEtZGVmYXVsdC1ydGRiLmV1cm9wZS13ZXN0MS5maXJlYmFzZWRhdGFiYXNlLmFwcHxwcm9qZWN0LTYxMzIyMTUxNjgzMjg4MjE5MjF8cHJvamVjdC02MTMyMjE1MTY4MzI4ODIxOTIxLnN0b3JhZ2UuYXBwfDM3NTM5ODUwMTUxNg==';
+    
+    const decoded = atob(encodedConfig).split('|');
+    const config = {
+        apiKey: decoded[0],
+        authDomain: decoded[1],
+        databaseURL: decoded[2],
+        projectId: decoded[3],
+        storageBucket: decoded[4],
+        messagingSenderId: decoded[5]
+    };
+    
+    return firebase.initializeApp(config);
+}
+
+// Inicjalizacja (ZASTĄP istniejące):
+let db;
+initializeFirebase().then(app => {
+    db = firebase.firestore();
+    console.log('✅ Firebase zainicjalizowany');
+}).catch(error => {
+    console.error('❌ Błąd inicjalizacji Firebase:', error);
+});
+
+
+
+//const app = firebase.initializeApp(firebaseConfig);
+//const db = firebase.firestore();
+
+let activeParticles = 0;
+const MAX_PARTICLES = 50;
+
+// ✅ Automatyczne czyszczenie licznika particles
+function resetParticlesCounter() {
+    // Policz faktyczne particles w DOM
+    const actualCount = document.querySelectorAll('.explosion-particle, .merge-glow, .firework, .confetti, .star-particle, .combo-particle').length;
+    
+    if (Math.abs(activeParticles - actualCount) > 10) {
+        console.log(`🔧 Reset particles: ${activeParticles} → ${actualCount}`);
+        activeParticles = actualCount;
+    }
+}
+
+// Resetuj co 30 sekund
+// ✅ VISIBILITY API - zatrzymaj grę i timery gdy ekran wyłączony
+let particlesResetInterval = null;
+
+function startParticlesReset() {
+    if (!particlesResetInterval) {
+        particlesResetInterval = setInterval(resetParticlesCounter, 30000);
+    }
+}
+
+function stopParticlesReset() {
+    if (particlesResetInterval) {
+        clearInterval(particlesResetInterval);
+        particlesResetInterval = null;
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        // 📱 EKRAN WYŁĄCZONY
+        console.log('📱 Ekran wyłączony - zatrzymywanie gry');
+        S.paused = true;
+        stopAnimation();
+        stopParticlesReset();
+        if (window.countdownInterval) clearInterval(window.countdownInterval);
+        if (window.comboTimeout) clearTimeout(window.comboTimeout);
+        if (window.resizeTimeout) clearTimeout(window.resizeTimeout);
+        document.querySelectorAll('audio').forEach(audio => audio.pause());
+    } else {
+        // 📱 EKRAN WŁĄCZONY
+        console.log('📱 Ekran włączony - wznawianie gry');
+        if (S.active && !S.mode) {
+            S.paused = false;
+            startAnimation();
+        }
+        startParticlesReset();
+    }
+});
+
+startParticlesReset(); // Uruchom na starcie
+
+function createExplosionParticles(x, y, count = 8) {
+    if (activeParticles > MAX_PARTICLES) return; // ✅ Limit
+    
+    const rect = dom.game.getBoundingClientRect();
+    const centerX = x * SIZE + SIZE / 2;
+    const centerY = y + SIZE / 2;
+    
+    for (let i = 0; i < count; i++) {
+        activeParticles++;
+        const particle = document.createElement('div');
+        particle.className = 'explosion-particle';
+        particle.style.left = `${centerX}px`;
+        particle.style.top = `${centerY}px`;
+        
+        const angle = (i / count) * Math.PI * 2;
+        const distance = 40 + Math.random() * 20;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance;
+        
+        particle.style.setProperty('--tx', `${tx}px`);
+        particle.style.setProperty('--ty', `${ty}px`);
+        
+        dom.game.appendChild(particle);
+        setTimeout(() => {
+            particle.remove();
+            activeParticles--;
+        }, 600);
+    }
+}
+let animationFrameId = null;
+let isAnimating = false;
+let wasHidden = false;
+let forceDrop = false;
+let lastFrameTime = performance.now();
+let rankingData = [];
+let rankingDisplayCount = 10;
+let rankingContext = 'game';
+let lastRankingDoc = null; // Przechowuje punkt odniesienia dla kolejnej paczki danych
+let rankingList = [];      // Przechowuje pobrane do tej pory wyniki
+let maxBlockReached = 0;
+let settingsContext = 'menu';
+
+// const dom = { ... };
+
+// ✅ SYSTEM PRZECHOWYWANIA DUŻYCH LICZB
+// ✅ SYSTEM KODOWANIA - zabezpieczony przed bardzo dużymi liczbami
+function encodeScore(score) {
+    if (!isFinite(score) || score < 0 || isNaN(score)) {
+        console.error("❌ Nieprawidłowy wynik w encodeScore:", score);
+        return {
+            type: 'number',
+            value: 0,
+            string: '0',
+            sortKey: 0,
+            length: 0
+        };
+    }
+    
+    // Dla liczb poniżej 9e15 - bezpośrednie przechowywanie
+    if (score < 9e15) {
+        const lengthCategory = Math.floor(Math.log10(score + 1) / 3); // K=1, M=2, B=3...
+        return {
+            type: 'number',
+            value: score,
+            string: Math.floor(score).toString(),
+            sortKey: score,
+            length: lengthCategory
+        };
+    }
+    
+    // ✅ POPRAWKA - dla większych liczb używaj wykładnika jako sortKey
+    const exponent = Math.floor(Math.log10(score));
+    
+    if (!isFinite(exponent) || exponent > 308) {
+        console.warn("⚠️ Wynik przekracza maksymalną wartość JS!");
+        return {
+            type: 'scientific',
+            mantissa: 1,
+            exponent: 308,
+            string: '1e308',
+            sortKey: 9007199254740991, // MAX_SAFE_INTEGER
+            length: 103 // 308/3
+        };
+    }
+    
+    const mantissa = score / Math.pow(10, exponent);
+    const lengthCategory = Math.floor(exponent / 3);
+    
+    // ✅ KLUCZOWA ZMIANA - używamy ograniczonej wartości jako sortKey
+    // Zamiast stałej 9e15, obliczamy proporcjonalną wartość
+    const normalizedScore = Math.min(
+        mantissa * Math.pow(10, Math.min(exponent, 15)), // Maksymalnie 10^15
+        9007199254740991 // MAX_SAFE_INTEGER
+    );
+    
+    return {
+        type: 'scientific',
+        mantissa: mantissa,
+        exponent: exponent,
+        string: fVal(score),
+        sortKey: normalizedScore,
+        length: lengthCategory
+    };
+}
+
+function decodeScore(data) {
+    if (!data) return 0;
+    
+    // Nowy format
+    if (data.type === 'scientific') {
+        return data.mantissa * Math.pow(10, data.exponent);
+    }
+    
+    // Stary format - kompatybilność wsteczna
+    if (typeof data === 'number') return data;
+    if (data.value) return data.value;
+    if (data.scoreString) return parseFloat(data.scoreString);
+    
+    return 0;
+}
+
+// ✅ WYKRYJ TYP URZĄDZENIA I USTAW PRĘDKOŚĆ
+function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+        || (window.innerWidth <= 768);
+}
+
+// ✅ USTAL PRĘDKOŚĆ NA PODSTAWIE URZĄDZENIA
+// ✅ USTAL PRĘDKOŚĆ NA PODSTAWIE URZĄDZENIA
+const DEFAULT_SPEED = isMobileDevice() ? 1.2 : 1.2; // prędkość opadania
+const FAST_FALL_SPEED = 6; // prędkość opadania po dotyku
+console.log('📱 Urządzenie:', isMobileDevice() ? 'MOBILE' : 'DESKTOP', 'Prędkość:', DEFAULT_SPEED);
+
+const COLS = 5, ROWS = 8;
+let SIZE = 60;
+
+function calculateGameSize() {
+    const container = document.getElementById('container');
+    const maxWidth = Math.min(window.innerWidth - 40, 400);
+    
+    // Oblicz SIZE na podstawie szerokości ekranu
+    SIZE = Math.floor((maxWidth - 6) / COLS); // -6 dla borderu
+    
+    const gameWidth = SIZE * COLS;
+    const gameHeight = SIZE * ROWS;
+    
+    const game = document.getElementById('game');
+    game.style.width = `${gameWidth}px`;
+    game.style.height = `${gameHeight}px`;
+    
+    console.log(`📐 SIZE: ${SIZE}px, Plansza: ${gameWidth}x${gameHeight}px`);
+    
+    return SIZE;
+}
+
+let S = {
+    grid: Array(COLS * ROWS).fill(null),
+    active: null, 
+    next: 2, 
+    score: 0,
+    bombs: 3, 
+    hammers: 3, 
+    paused: false,
+    mode: null,
+    speed: DEFAULT_SPEED, // ✅ POPRAWIONE - używa wykrytej prędkości
+    isProcessing: false,
+    pool: [2, 4, 8, 16, 32],
+    reachedLvls: new Set(),
+    playerName: "",
+    yAccumulator: 0,
+    justMerged: null,
+comboActive: false
+};
+
+// ✅ Lazy getters - pobierają elementy tylko gdy są potrzebne
+const dom = {
+    get game() { return document.getElementById('game'); },
+    get score() { return document.getElementById('score'); },
+    get next() { return document.getElementById('next-box'); },
+    get bCount() { return document.getElementById('b-count'); },
+    get hCount() { return document.getElementById('h-count'); },
+    get modal() { return document.getElementById('modal'); },
+    get modalTitle() { return document.getElementById('modal-title'); },
+    get modalDesc() { return document.getElementById('modal-desc'); }
+};
+
+// ✅ SANITYZACJA HTML - OCHRONA PRZED XSS
+function sanitizeHTML(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// ✅ POPRAWIONE FUNKCJE RANKINGU
+function closeModal() {
+    dom.modal.classList.remove('active');
+    
+    // ✅ NIE wznawiaj gry automatycznie - to robi każda funkcja osobno
+    S.paused = true;
+    S.autoFastFall = false;
+    S.yAccumulator = 0;
+}
+
+// ✅ NOWA FUNKCJA - inteligentne zamykanie rankingu
+function closeRanking() {
+    dom.modal.classList.remove('active');
+    
+    if (rankingContext === 'menu') {
+        showStartMenu();
+    } else if (rankingContext === 'gameover') {
+        location.reload();
+    } else {
+        // âœ… W CZASIE GRY - ZAWSZE WZNÃ"W
+        S.paused = false;
+        S.autoFastFall = false;
+        S.yAccumulator = 0;
+        
+        // Upewnij się że overlay pauzy jest ukryty
+        hidePauseOverlay();
+        
+        // Wznów animację jeśli jest aktywny klocek
+        if (S.active && !S.isProcessing) {
+            lastFrameTime = performance.now();
+            startAnimation();
+            console.log('â–¶ï¸ Gra wznowiona po zamkniÄ™ciu rankingu');
+        }
+    }
+}
+async function showRanking(context = 'game') {
+    rankingContext = context;
+    
+    if (context === 'game') {
+        // âœ… ZATRZYMAJ ANIMACJÄ˜ I ZAPAUZUJ
+        S.paused = true;
+        stopAnimation();
+    }
+
+    dom.modalTitle.textContent = t('ui.ranking');
+    dom.modalDesc.innerHTML = `<p style="font-size:14px;">${t('ui.loading')}</p>`;
+    dom.modal.classList.add('active');
+
+    lastRankingDoc = null;
+    rankingList = [];
+    
+    await loadMoreRankingData();
+}
+async function loadMoreRankingData() {
+    try {
+        let query = db.collection('ranking')
+            .orderBy('scoreLength', 'desc')  // ✅ Najpierw wykładnik (długość)
+            .orderBy('scoreSort', 'desc')     // Potem wartość
+            .orderBy('time', 'desc')          // Potem czas
+            .limit(10);
+
+        if (lastRankingDoc) {
+            query = query.startAfter(lastRankingDoc);
+        }
+
+        const snap = await query.get();
+
+        if (snap.empty && rankingList.length === 0) {
+            dom.modalDesc.innerHTML = `<p style="color:#94a3b8;">${t('ui.noResults')}</p>
+                <button class="btn-skill modal-btn" onclick="closeRanking()">${t('ui.close')}</button>`;
+            return;
+        }
+
+        lastRankingDoc = snap.docs[snap.docs.length - 1];
+
+        snap.forEach(doc => {
+            const r = doc.data();
+            if (!r.name) return;
+            
+            // ✅ DEKODOWANIE WYNIKU
+            let score;
+            if (r.scoreData && r.scoreData.type === 'scientific') {
+                score = r.scoreData.mantissa * Math.pow(10, r.scoreData.exponent);
+            } else {
+                score = r.score || parseFloat(r.scoreString || 0);
+            }
+            
+            rankingList.push({
+                name: r.name,
+                score: score,
+                scoreData: r.scoreData,
+                scoreLength: r.scoreLength || 0,
+                displayScore: r.displayScore || fVal(score),
+                lang: r.lang || 'en',
+                time: r.time || 0
+            });
+        });
+
+        // ✅ SORTOWANIE LOKALNE (dla precyzji)
+        rankingList.sort((a, b) => {
+            // 1. Najpierw długość (wykładnik)
+            const lengthDiff = (b.scoreLength || 0) - (a.scoreLength || 0);
+            if (lengthDiff !== 0) return lengthDiff;
+            
+            // 2. Potem wartość numeryczna
+            const scoreDiff = b.score - a.score;
+            if (Math.abs(scoreDiff) > 0.001) return scoreDiff;
+            
+            // 3. Dla identycznych - nowszy wyżej
+            return b.time - a.time;
+        });
+
+        renderRankingUI();
+    } catch (error) {
+        console.error("❌ Błąd rankingu:", error);
+        
+        // ✅ Jeśli błąd indeksu - pokaż instrukcję
+        if (error.message.includes('index')) {
+            dom.modalDesc.innerHTML = `
+                <p style="color:#ef4444;">⚠️ Brak indeksu w Firebase!</p>
+                <p style="font-size:12px; color:#94a3b8;">
+                    Kliknij link w konsoli przeglądarki<br>
+                    aby utworzyć wymagany indeks.
+                </p>
+                <button class="btn-skill modal-btn" onclick="closeRanking()">${t('ui.close')}</button>
+            `;
+        } else {
+            dom.modalDesc.innerHTML = `
+                <p style="color:#ef4444;">Błąd: ${error.message}</p>
+                <button class="btn-skill modal-btn" onclick="closeRanking()">${t('ui.close')}</button>
+            `;
+        }
+    }
+}
+
+function renderRankingUI() {
+    const currentPlayerName = S.playerName || "";
+    
+    const bestScores = new Map();
+    
+    rankingList.forEach(r => {
+        if (!r.name) return;
+        
+        const existing = bestScores.get(r.name);
+        if (!existing) {
+            bestScores.set(r.name, r);
+        } else {
+            // âœ… KLUCZOWA ZMIANA - porównuj długość najpierw
+            const rLength = r.scoreLength || Math.floor(Math.log10(r.score || 1) / 3);
+            const existingLength = existing.scoreLength || Math.floor(Math.log10(existing.score || 1) / 3);
+            
+            if (rLength > existingLength) {
+                bestScores.set(r.name, r);
+            } else if (rLength === existingLength && r.score > existing.score) {
+                bestScores.set(r.name, r);
+            }
+        }
+    });
+    
+    // âœ… KLUCZOWE - sortowanie od największego do najmniejszego
+    const filteredList = Array.from(bestScores.values())
+        .sort((a, b) => {
+            // 1. Najpierw długość (wykładnik) - MALEJÄ„CO
+            const aLength = a.scoreLength || Math.floor(Math.log10(a.score || 1) / 3);
+            const bLength = b.scoreLength || Math.floor(Math.log10(b.score || 1) / 3);
+            
+            if (bLength !== aLength) {
+                return bLength - aLength; // Większa długość = wyżej
+            }
+            
+            // 2. Potem wartość numeryczna - MALEJÄ„CO
+            const scoreDiff = b.score - a.score;
+            if (Math.abs(scoreDiff) > 0.001) {
+                return scoreDiff;
+            }
+            
+            // 3. Dla identycznych - nowszy wyżej
+            return (b.time || 0) - (a.time || 0);
+        });
+    
+    let html = '<div style="max-height: 300px; overflow-y: auto; padding-right: 5px;">';
+
+    filteredList.forEach((r, index) => {
+        const isCurrentPlayer = r.name === currentPlayerName;
+        const flag = TRANSLATIONS[r.lang]?.flag || 'ðŸŒ';
+        let medal = (index + 1) + '.';
+        if (index === 0) medal = 'ðŸ¥‡';
+        if (index === 1) medal = 'ðŸ¥ˆ';
+        if (index === 2) medal = 'ðŸ¥‰';
+
+        const highlight = isCurrentPlayer ? 'background: rgba(56, 189, 248, 0.15); border-color: #38bdf8;' : 'background: rgba(15, 23, 42, 0.6);';
+
+        html += `
+    <div style="${highlight} padding: 8px 10px; margin: 4px 0; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.2); display: flex; align-items: center; gap: 10px; font-size: 13px;">
+        <div style="min-width: 30px; font-weight: bold; text-align: center;">${medal}</div>
+        <span style="font-size: 18px;">${flag}</span>
+        <div style="flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff;">
+            ${sanitizeHTML(r.name)} ${isCurrentPlayer ? `<small style="color:#10b981;">(${t('ui.you')})</small>` : ''}
+        </div>
+        <div style="color:#fbbf24; font-weight: bold;">${formatRankingScore(r.score)}</div>
+    </div>`;
+    });
+
+    html += '</div>';
+
+    // Przyciski akcji
+    html += '<div style="display: flex; gap: 8px; margin-top: 15px;">';
+    
+    if (lastRankingDoc && rankingList.length < 100) {
+        html += `<button class="btn-skill" style="flex: 1; height: 40px; font-size: 12px;" onclick="loadMoreRankingData()">
+            ${t('ui.showMore').replace('{count}', '10')}
+        </button>`;
+    } else {
+        html += `<button class="btn-skill" disabled style="flex: 1; height: 40px; font-size: 12px; opacity: 0.5;">
+            ${t('ui.allResults')}
+        </button>`;
+    }
+
+    html += `<button class="btn-skill" style="flex: 1; height: 40px; font-size: 12px;" onclick="closeRanking()">
+        ${t('ui.close')}
+    </button></div>`;
+
+    dom.modalDesc.innerHTML = html;
+}
+
+function confirmNewGame() {
+    // ✅ ZATRZYMAJ WSZYSTKO przed pokazaniem dialogu
+    S.paused = true;
+    S.isProcessing = false; // ✅ Odblokuj przetwarzanie
+    stopAnimation();
+    
+    // ✅ Odblokuj przyciski
+    const buttons = ['btn-ranking', 'btn-new-game', 'btn-bomb', 'btn-hammer', 'btn-pause'];
+    buttons.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('disabled');
+        }
+    });
+    
+    // ✅ Jeśli wynik > 0, pokaż custom dialog potwierdzenia
+    if (S.score > 0) {
+        S.paused = true;
+        stopAnimation();
+        
+        dom.modalTitle.innerHTML = `
+            <div style="font-size: 40px; margin-bottom: 15px;">⚠️</div>
+            ${t('ui.newGame')}
+        `;
+        dom.modalDesc.innerHTML = `
+            <p style="font-size: 16px; margin-bottom: 25px; line-height: 1.6; color: #cbd5e1;">
+                ${t('ui.confirmRestart')}
+            </p>
+            
+            <div class="modal-buttons-row">
+                <button class="btn-skill modal-btn" onclick="showRestartForm()" 
+                        style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444;">
+                    ✅ ${t('ui.yes')}
+                </button>
+                
+                <button class="btn-skill modal-btn" onclick="cancelRestart()"
+                        style="background: rgba(56, 189, 248, 0.2); border-color: #38bdf8;">
+                    ❌ ${t('ui.no')}
+                </button>
+            </div>
+        `;
+        dom.modal.classList.add('active');
+    } else {
+        // Jeśli wynik = 0, od razu pokaż formularz
+        showRestartForm();
+    }
+}
+
+// ✅ NOWA FUNKCJA - pokazuje formularz z imieniem
+function showRestartForm() {
+    S.paused = true;
+    stopAnimation();
+
+    dom.modalTitle.textContent = t('ui.newGame');
+    dom.modalDesc.innerHTML = `
+        <input type="text" id="player-name-new" class="modal-input" 
+            placeholder="${t('ui.enterName')}" 
+            value="${S.playerName || ''}"
+            maxlength="10">
+        
+        <div class="modal-buttons-row">
+            <button class="btn-skill modal-btn" onclick="executeRestart()">
+                ✅ ${t('ui.start')}
+            </button>
+            
+            <button class="btn-skill modal-btn" onclick="cancelRestart()">
+                ❌ ${t('ui.close')}
+            </button>
+        </div>
+    `;
+    dom.modal.classList.add('active');
+}
+
+// ✅ NOWA FUNKCJA - anulowanie restartu
+function cancelRestart() {
+    dom.modal.classList.remove('active');
+    S.paused = false;
+    
+    if (S.active && !S.isProcessing) {
+        lastFrameTime = performance.now();
+        S.yAccumulator = 0;
+        startAnimation();
+    }
+}
+function showStartMenu() {
+    // UKRYWAMY pasek na ekranie startowym
+    const topBar = document.getElementById('top-score-bar');
+    if (topBar) topBar.style.display = 'none';
+
+    // ✅ SPRAWDŹ ZGODĘ NA POLITYKĘ PRYWATNOŚCI
+    const hasConsent = localStorage.getItem('privacy_consent') === 'true';
+    if (!hasConsent) {
+        showPrivacyConsent();
+        return;
+    }
+
+    const hasSave = hasSavedGame();
+    dom.modalTitle.textContent = t('ui.blockMerge');
+    dom.modalDesc.innerHTML = `
+        <p style="margin-bottom: 25px; font-size: 14px;">${t('ui.mergeBlocks')}</p>
+        <input type="text" id="player-name" class="modal-input" placeholder="${t('ui.enterName')}" value="${S.playerName || ''}" maxlength="10">
+        <div class="modal-buttons-row">
+            <button class="btn-skill modal-btn ${!hasSave ? 'disabled' : ''}" onclick="resumeGame()" ${!hasSave ? 'disabled' : ''}>
+                🔄 ${t('ui.resume')}
+            </button>
+            <button class="btn-skill modal-btn" onclick="newGame()">
+                🆕 ${t('ui.newGame')}
+            </button>
+            <button class="btn-skill modal-btn" onclick="showRankingFromMenu()">
+                🏆 ${t('ui.ranking')}
+            </button>
+        </div>
+<button class="btn-skill modal-btn" onclick="showSettings()" style="margin-top: 15px; font-size: 12px; opacity: 0.8; display: block; width: 100%; max-width: 280px; margin-left: auto; margin-right: auto; padding: 0 10px;">
+            ⚙️ ${currentLang === 'pl' ? 'Ustawienia' : 
+                 currentLang === 'es' ? 'Ajustes' :
+                 currentLang === 'de' ? 'Einstellungen' :
+                 currentLang === 'fr' ? 'Paramètres' :
+                 currentLang === 'ru' ? 'Настройки' :
+                 currentLang === 'zh' ? '设置' :
+                 currentLang === 'ja' ? '設定' :
+                 currentLang === 'ko' ? '설정' :
+                 currentLang === 'pt' ? 'Configurações' : 'Settings'}
+        </button>
+        <button class="btn-skill modal-btn" onclick="window.open('https://kubas-ui.github.io/privacy-policy/', '_blank')" style="margin-top: 15px; font-size: 12px; opacity: 0.8; display: block; width: 100%; max-width: 280px; margin-left: auto; margin-right: auto; padding: 0 10px;">
+            🔒 ${t('ui.privacyPolicy')}
+        </button>
+    `;
+    dom.modal.classList.add('active');
+}
+
+// ✅ EKRAN ZGODY NA POLITYKĘ PRYWATNOŚCI
+function showPrivacyConsent() {
+    dom.modalTitle.innerHTML = `
+        <div style="font-size: 40px; margin-bottom: 10px;">🔒</div>
+        ${t('ui.privacyPolicy')}
+    `;
+    
+    const privacyText = {
+        pl: 'Ta gra przechowuje:<br>• Twój wynik i nazwę w rankingu<br>• Postęp gry na urządzeniu<br>• Wyświetla reklamy<br><br>Kontynuując akceptujesz ',
+        en: 'This game stores:<br>• Your score and name in ranking<br>• Game progress on device<br>• Shows ads<br><br>By continuing you accept ',
+        es: 'Este juego almacena:<br>• Tu puntuación y nombre en ranking<br>• Progreso del juego<br>• Muestra anuncios<br><br>Al continuar aceptas ',
+        de: 'Dieses Spiel speichert:<br>• Deine Punktzahl und Namen<br>• Spielfortschritt<br>• Zeigt Werbung<br><br>Durch Fortfahren akzeptierst du ',
+        fr: 'Ce jeu stocke:<br>• Ton score et nom<br>• Progression du jeu<br>• Affiche des publicités<br><br>En continuant tu acceptes ',
+        ru: 'Эта игра хранит:<br>• Твой результат и имя<br>• Прогресс игры<br>• Показывает рекламу<br><br>Продолжая ты принимаешь ',
+        zh: '本游戏存储：<br>• 你的分数和名字<br>• 游戏进度<br>• 显示广告<br><br>继续即表示接受 ',
+        ja: 'このゲームは保存します：<br>• あなたのスコアと名前<br>• ゲームの進行状況<br>• 広告を表示<br><br>続行することで受け入れます ',
+        ko: '이 게임은 저장합니다:<br>• 당신의 점수와 이름<br>• 게임 진행상황<br>• 광고 표시<br><br>계속하면 동의합니다 ',
+        pt: 'Este jogo armazena:<br>• Sua pontuação e nome<br>• Progresso do jogo<br>• Mostra anúncios<br><br>Ao continuar você aceita '
+    };
+    
+    dom.modalDesc.innerHTML = `
+        <div style="text-align: left; font-size: 13px; line-height: 1.8; margin: 20px 0; color: #cbd5e1;">
+            ${privacyText[currentLang] || privacyText.en}
+            <a href="https://kubas-ui.github.io/privacy-policy/" target="_blank" 
+               style="color: #38bdf8; text-decoration: underline; font-weight: 600;">
+                ${t('ui.privacyPolicy')}
+            </a>
+        </div>
+        
+        <div class="modal-buttons-row" style="margin-top: 25px;">
+            <button class="btn-skill modal-btn" onclick="acceptPrivacy()" 
+                    style="background: linear-gradient(135deg, #10b981, #059669); border-color: #10b981;">
+                ✅ ${currentLang === 'pl' ? 'Akceptuję' : 
+                     currentLang === 'es' ? 'Acepto' :
+                     currentLang === 'de' ? 'Akzeptieren' :
+                     currentLang === 'fr' ? 'Accepter' :
+                     currentLang === 'ru' ? 'Принимаю' :
+                     currentLang === 'zh' ? '接受' :
+                     currentLang === 'ja' ? '同意する' :
+                     currentLang === 'ko' ? '동의' :
+                     currentLang === 'pt' ? 'Aceitar' : 'Accept'}
+            </button>
+            
+            <button class="btn-skill modal-btn" onclick="declinePrivacy()"
+                    style="background: rgba(239, 68, 68, 0.2); border-color: #ef4444;">
+                ❌ ${currentLang === 'pl' ? 'Odmów' : 
+                     currentLang === 'es' ? 'Rechazar' :
+                     currentLang === 'de' ? 'Ablehnen' :
+                     currentLang === 'fr' ? 'Refuser' :
+                     currentLang === 'ru' ? 'Отклонить' :
+                     currentLang === 'zh' ? '拒绝' :
+                     currentLang === 'ja' ? '拒否' :
+                     currentLang === 'ko' ? '거부' :
+                     currentLang === 'pt' ? 'Recusar' : 'Decline'}
+            </button>
+        </div>
+    `;
+    
+    dom.modal.classList.add('active');
+}
+
+function acceptPrivacy() {
+    localStorage.setItem('privacy_consent', 'true');
+    showStartMenu();
+}
+
+// ✅ EKRAN USTAWIEŃ
+function showSettings() {
+    // ✅ ZAPISZ KONTEKST - z gry czy z menu
+    if (S.active || S.score > 0) {
+        settingsContext = 'game';
+        
+        // ✅ ZATRZYMAJ GRĘ
+        S.paused = true;
+        stopAnimation();
+        
+        console.log('⚙️ Ustawienia otwarte podczas gry');
+    } else {
+        settingsContext = 'menu';
+        console.log('⚙️ Ustawienia otwarte z menu');
+    }
+    
+    const soundEnabled = localStorage.getItem('sound_enabled') !== 'false';
+    const vibrateEnabled = localStorage.getItem('vibrate_enabled') !== 'false';
+    
+    const settingsText = {
+        pl: 'Ustawienia',
+        en: 'Settings',
+        es: 'Ajustes',
+        de: 'Einstellungen',
+        fr: 'Paramètres',
+        ru: 'Настройки',
+        zh: '设置',
+        ja: '設定',
+        ko: '설정',
+        pt: 'Configurações'
+    };
+    
+    const soundText = {
+        pl: 'Dźwięki',
+        en: 'Sounds',
+        es: 'Sonidos',
+        de: 'Töne',
+        fr: 'Sons',
+        ru: 'Звуки',
+        zh: '声音',
+        ja: 'サウンド',
+        ko: '사운드',
+        pt: 'Sons'
+    };
+    
+    const vibrateText = {
+        pl: 'Wibracje',
+        en: 'Vibrations',
+        es: 'Vibraciones',
+        de: 'Vibrationen',
+        fr: 'Vibrations',
+        ru: 'Вибрация',
+        zh: '振动',
+        ja: 'バイブレーション',
+        ko: '진동',
+        pt: 'Vibrações'
+    };
+    
+    dom.modalTitle.textContent = '⚙️ ' + (settingsText[currentLang] || settingsText.en);
+    dom.modalDesc.innerHTML = `
+        <div style="text-align: left; margin: 20px 0;">
+            <label style="display: flex; align-items: center; margin: 15px 0; cursor: pointer; padding: 12px; background: rgba(15, 23, 42, 0.6); border-radius: 10px;">
+                <input type="checkbox" id="sound-toggle" ${soundEnabled ? 'checked' : ''} 
+                       onchange="toggleSound()" 
+                       style="width: 24px; height: 24px; margin-right: 15px; cursor: pointer;">
+                <span style="font-size: 16px;">🔊 ${soundText[currentLang] || soundText.en}</span>
+            </label>
+            
+            <label style="display: flex; align-items: center; margin: 15px 0; cursor: pointer; padding: 12px; background: rgba(15, 23, 42, 0.6); border-radius: 10px;">
+                <input type="checkbox" id="vibrate-toggle" ${vibrateEnabled ? 'checked' : ''}
+                       onchange="toggleVibrate()" 
+                       style="width: 24px; height: 24px; margin-right: 15px; cursor: pointer;">
+                <span style="font-size: 16px;">📳 ${vibrateText[currentLang] || vibrateText.en}</span>
+            </label>
+        </div>
+        
+        <button class="btn-skill modal-btn" onclick="closeSettings()">
+            ${t('ui.close')}
+        </button>
+    `;
+    dom.modal.classList.add('active');
+}
+
+function toggleSound() {
+    const enabled = document.getElementById('sound-toggle').checked;
+    localStorage.setItem('sound_enabled', enabled);
+    console.log('🔊 Dźwięki:', enabled ? 'włączone' : 'wyłączone');
+}
+
+function toggleVibrate() {
+    const enabled = document.getElementById('vibrate-toggle').checked;
+    localStorage.setItem('vibrate_enabled', enabled);
+    console.log('📳 Wibracje:', enabled ? 'włączone' : 'wyłączone');
+}
+
+function closeSettings() {
+    // ✅ Zamknij modal
+    dom.modal.classList.remove('active');
+    
+    // ✅ SPRAWDŹ KONTEKST
+    if (settingsContext === 'game') {
+        // ✅ POWRÓT DO GRY
+        console.log('✅ Wznowienie gry po ustawieniach');
+        
+        // ✅ RESET CZASU (zapobiega skokom)
+        lastFrameTime = performance.now();
+        S.yAccumulator = 0;
+        
+        // ✅ ODPAUZUJ
+        S.paused = false;
+        S.isProcessing = false;
+        
+        // ✅ UKRYJ OVERLAY PAUZY (jeśli był)
+        hidePauseOverlay();
+        
+        // ✅ WZNÓW ANIMACJĘ
+        if (S.active && !S.isProcessing) {
+            startAnimation();
+            console.log('▶️ Animacja wznowiona');
+        } else if (!S.active) {
+            // Jeśli brak aktywnego klocka, spawnuj nowy
+            spawn();
+            console.log('🎮 Spawn nowego klocka');
+        }
+    } else {
+        // ✅ POWRÓT DO MENU STARTOWEGO
+        console.log('↩️ Powrót do menu startowego');
+        showStartMenu();
+    }
+}
+
+function declinePrivacy() {
+    const exitMsg = {
+        pl: 'Zgoda jest wymagana do gry',
+        en: 'Consent is required to play',
+        es: 'Se requiere consentimiento para jugar',
+        de: 'Zustimmung erforderlich',
+        fr: 'Consentement requis',
+        ru: 'Требуется согласие',
+        zh: '需要同意才能玩',
+        ja: '同意が必要です',
+        ko: '동의가 필요합니다',
+        pt: 'Consentimento necessário'
+    };
+    
+    alert(exitMsg[currentLang] || exitMsg.en);
+    
+    if (typeof Android !== 'undefined') {
+        Android.exitApp();
+    } else {
+        window.close();
+    }
+}
+
+// ✅ NOWA FUNKCJA - pokazuje ranking z menu startowego
+function showRankingFromMenu() {
+    showRanking('menu'); // ✅ Przekaż kontekst 'menu'
+}
+function hasSavedGame() {
+    return !!localStorage.getItem('merge_v3_save');
+}
+
+const SAVE_COOLDOWN = 5000; // 5 sekund
+let lastSaveTime = 0;
+
+// ✅ USUNIETO COOLDOWN - każdy game over to nowa próba
+async function saveScore(name, score) {
+    console.log("💾 Zapisuję:", name, "Score:", score, "Formatted:", fVal(score), "Lang:", currentLang);
+    
+    if (!db) {
+        console.error("❌ Firebase nie jest zainicjalizowany!");
+        return { success: false, reason: 'firebase_not_initialized' };
+    }
+    
+    try {
+        if (!isFinite(score) || isNaN(score) || score < 0) {
+            console.error("❌ Nieprawidłowy wynik:", score);
+            return { success: false, reason: 'invalid_score' };
+        }
+        
+        if (score > Number.MAX_SAFE_INTEGER) {
+            console.warn("⚠️ Wynik przekracza MAX_SAFE_INTEGER, używam maksymalnej wartości");
+            score = Number.MAX_SAFE_INTEGER;
+        }
+        
+        const encoded = encodeScore(score);
+        console.log("📦 Encoded:", JSON.stringify(encoded));
+        
+        const docData = {
+            name: name.substring(0, 10),
+            
+            scoreData: {
+                type: encoded.type || 'number',
+                mantissa: isFinite(encoded.mantissa) ? encoded.mantissa : 0,
+                exponent: isFinite(encoded.exponent) ? encoded.exponent : 0,
+                string: encoded.string || '0'
+            },
+            
+            // ✅ POPRAWKA - używamy prawdziwego sortKey z encoded
+            scoreSort: Math.min(Math.max(0, encoded.sortKey || 0), 9007199254740991),
+            scoreLength: Math.min(Math.max(0, encoded.length || 0), 999),
+            
+            displayScore: fVal(score),
+            time: Date.now(),
+            lang: currentLang.split('-')[0],
+            
+            // Kompatybilność wsteczna
+            score: Math.min(score, 9e15),
+            scoreString: encoded.string
+        };
+        
+        console.log("📤 Wysyłam do Firebase:", JSON.stringify(docData, null, 2));
+        
+        const docRef = await db.collection("ranking").add(docData);
+        
+        console.log("✅ Zapisano! DocID:", docRef.id, "Wynik:", fVal(score));
+        return { success: true, id: docRef.id };
+        
+    } catch (error) {
+        console.error("❌ Błąd Firebase:", error);
+        return { success: false, reason: 'firebase_error', error: error.message, code: error.code };
+    }
+}
+// ✅ DODAJ debounce:
+// ✅ Debounce dla resize - zapobiega wielokrotnym wywołaniom
+let resizeTimeout;
+
+function handleResize() {
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(() => {
+        calculateGameSize(); // Ta funkcja już istnieje i działa
+        
+        // Opcjonalnie: przelicz pozycje klocków po resize
+        const oldSize = SIZE;
+        if (oldSize !== SIZE) {
+            S.grid.forEach(block => {
+                if (block && block.el) {
+                    block.el.style.width = block.el.style.height = `${SIZE - 6}px`;
+                    updatePos(block);
+                }
+            });
+        }
+    }, 150); // 150ms zamiast 100ms (mniej wywołań)
+}
+
+// Usuń stare listenery jeśli istnieją
+window.removeEventListener('resize', adjustGameSize);
+// window.removeEventListener('resize', debouncedResize);
+window.removeEventListener('orientationchange', adjustGameSize);
+
+// Dodaj nowe
+window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', handleResize);
+// ✅ POPRAWIONA FUNKCJA KOŃCA GRY
+async function endGame() {
+    const finalScore = S.score;
+    const playerName = S.playerName || "Player";
+    
+    console.log("Koniec gry:", playerName, finalScore);
+    
+    S.paused = true;
+    stopAnimation();
+    vibrate([100, 200, 100, 200, 100]);
+    // 🎆 Efekty wizualne
+    createFireworks();
+    setTimeout(() => createConfetti(), 300);
+    
+    // Określ rangę gracza
+    let rankEmoji = '🏆';
+    let rankTitle = t('ui.gameOver');
+    if (finalScore >= 100000) {
+        rankEmoji = '👑';
+        rankTitle = currentLang === 'pl' ? 'LEGENDARNY WYNIK!' : 
+                    currentLang === 'es' ? '¡RESULTADO LEGENDARIO!' :
+                    currentLang === 'pt' ? 'RESULTADO LENDÁRIO!' :
+                    currentLang === 'de' ? 'LEGENDÄRES ERGEBNIS!' :
+                    currentLang === 'fr' ? 'RÉSULTAT LÉGENDAIRE!' :
+                    currentLang === 'ru' ? 'ЛЕГЕНДАРНЫЙ РЕЗУЛЬТАТ!' :
+                    currentLang === 'zh' ? '传奇成绩!' :
+                    currentLang === 'ja' ? '伝説的なスコア!' :
+                    currentLang === 'ko' ? '전설적인 결과!' : 'LEGENDARY SCORE!';
+    } else if (finalScore >= 50000) {
+        rankEmoji = '💎';
+        rankTitle = currentLang === 'pl' ? 'NIESAMOWITY WYNIK!' : 
+                    currentLang === 'es' ? '¡RESULTADO INCREÍBLE!' :
+                    'AMAZING SCORE!';
+    } else if (finalScore >= 10000) {
+        rankEmoji = '🥇';
+        rankTitle = currentLang === 'pl' ? 'ŚWIETNY WYNIK!' : 
+                    currentLang === 'es' ? '¡GRAN RESULTADO!' :
+                    'GREAT SCORE!';
+    }
+    
+    document.getElementById('modal-content').classList.add('level-up-modal');
+    
+    dom.modalTitle.innerHTML = `
+        <div class="trophy-icon" style="font-size: 100px;">${rankEmoji}</div>
+        <div style="font-size: 32px; margin-top: 15px; font-weight: 800; color: #ef4444;">
+            ${rankTitle}
+        </div>
+    `;
+    
+    dom.modalDesc.innerHTML = `
+        <div style="margin: 25px 0;">
+            <div style="font-size: 18px; color: #94a3b8; margin-bottom: 10px;">
+                ${t('ui.yourScore')}
+            </div>
+            <div class="level-number" style="font-size: 56px;">
+                ${fVal(finalScore)}
+            </div>
+        </div>
+        
+        <div style="background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(245, 158, 11, 0.1)); 
+                    padding: 20px; 
+                    border-radius: 15px; 
+                    margin: 20px 0;
+                    border: 2px solid rgba(251, 191, 36, 0.2);">
+            <div id="save-status" style="font-size: 14px; color: #94a3b8;">
+                💾 ${t('ui.loading')}
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; justify-content: center;">
+            <button class="btn-skill modal-btn" onclick="showRankingFromGameOver()" 
+                    style="background: linear-gradient(135deg, #38bdf8, #818cf8);">
+                🏆 ${t('ui.ranking')}
+            </button>
+            <button class="btn-skill modal-btn" onclick="restartAfterGameOver()"
+                    style="background: linear-gradient(135deg, #10b981, #059669);">
+                🔄 ${t('ui.newGame')}
+            </button>
+        </div>
+    `;
+    
+    dom.modal.classList.add('active');
+    
+    // ✅ ZAPIS Z WALIDACJĄ REZULTATU
+    // W funkcji endGame, w sekcji zapisu (linia ~1530):
+
+// ✅ ZAPIS Z WALIDACJĄ REZULTATU
+if (finalScore >= 100) {
+    try {
+        const result = await saveScore(playerName, finalScore);
+        
+        console.log("📊 Wynik zapisu:", result);
+        
+        // ✅ Sprawdź czy naprawdę zapisano
+        if (result && result.success === true && result.id) {
+            // Sukces
+            document.getElementById('save-status').innerHTML = 
+                `✅ <span style="color: #10b981; font-weight: 600;">${t('ui.savedInRanking')}</span>`;
+            console.log("✅ Wynik zapisany! ID:", result.id);
+        } else if (result && result.success === false) {
+            // Błąd zwrócony przez funkcję
+            let errorMsg = 'Błąd zapisu';
+            
+            if (result.reason === 'firebase_not_initialized') {
+                errorMsg = 'Firebase nie jest gotowy';
+            } else if (result.reason === 'invalid_score') {
+                errorMsg = 'Nieprawidłowy wynik';
+            } else if (result.code === 'permission-denied') {
+                errorMsg = 'Brak uprawnień (sprawdź Firestore Rules)';
+            } else if (result.code === 'unavailable') {
+                errorMsg = 'Brak połączenia z serwerem';
+            } else {
+                errorMsg = `Błąd: ${result.reason}`;
+            }
+            
+            document.getElementById('save-status').innerHTML = 
+                `❌ <span style="color: #ef4444; font-weight: 600;">${errorMsg}</span>`;
+            console.warn("⚠️ Zapis odrzucony:", result);
+        } else {
+            // Nieznany błąd
+            document.getElementById('save-status').innerHTML = 
+                `❌ <span style="color: #ef4444; font-weight: 600;">Nieznany błąd zapisu</span>`;
+            console.error("❌ Nieoczekiwany wynik:", result);
+        }
+    } catch (error) {
+        console.error("❌ Wyjątek podczas zapisu:", error);
+        document.getElementById('save-status').innerHTML = 
+            `❌ <span style="color: #ef4444; font-weight: 600;">${t('ui.failedToSave')}</span>`;
+    }
+} else {
+    document.getElementById('save-status').innerHTML = 
+        `ℹ️ <span style="color: #94a3b8;">Wynik poniżej 100 - nie zapisano</span>`;
+}
+    
+    localStorage.removeItem('merge_v3_save');
+}
+function showRankingFromGameOver() {
+    document.getElementById('modal-content').classList.remove('level-up-modal');
+    showRanking('gameover');
+}
+
+function restartAfterGameOver() {
+    document.getElementById('modal-content').classList.remove('level-up-modal');
+    location.reload();
+}
+
+
+function applyPendingRewards() {
+    const pending = sessionStorage.getItem('pending_daily_reward');
+    if (pending) {
+        const rewards = JSON.parse(pending);
+        
+        // ✅ TYLKO dodaj jeśli nie zostało już dodane
+        // (sprawdzamy czy wartości są większe niż domyślne 3)
+        if (S.bombs < 3 + rewards.bombs) {
+            S.bombs += rewards.bombs;
+            S.hammers += rewards.hammers;
+            updateSkillBadges();
+            console.log('✅ Dodano nagrody dzienne:', rewards);
+        } else {
+            console.log('ℹ️ Nagrody już dodane wcześniej');
+        }
+        
+        sessionStorage.removeItem('pending_daily_reward');
+    }
+}
+// ✅ NOWY KOD - dodaj przed `dom.modal.classList.remove('active')`:
+async function resumeGame() {
+    console.log('🔄 resumeGame() START');
+    
+    if (!hasSavedGame()) {
+        alert(t('ui.noSavedGame'));
+        return;
+    }
+    
+    const nameInput = document.getElementById('player-name');
+    if (nameInput && nameInput.value.trim()) {
+        S.playerName = nameInput.value.trim().substring(0, 10);
+    }
+    
+    stopAnimation();
+    
+    const data = JSON.parse(localStorage.getItem('merge_v3_save'));
+    S.playerName = (data.name || S.playerName || "Player").substring(0, 10);
+    S.score = data.score;
+    S.bombs = data.bombs;
+    S.hammers = data.hammers;
+    S.pool = data.pool;
+    S.reachedLvls = new Set(data.lvls);
+    S.yAccumulator = 0;
+    
+    // ✅ WALIDACJA 1: Sprawdź czy pool nie jest pusty
+    if (!S.pool || S.pool.length === 0) {
+        console.error('❌ Pool pusty po wczytaniu! Reset awaryjny.');
+        S.pool = [2, 4, 8, 16, 32];
+    }
+    
+    // ✅ WALIDACJA 2: Usuń nieprawidłowe wartości z pool
+    const validPool = [];
+    for (const val of S.pool) {
+        if (val >= 2 && Number.isInteger(val) && (val & (val - 1)) === 0) {
+            validPool.push(val);
+        } else {
+            console.warn(`⚠️ Usuwam nieprawidłową wartość ${val} z pool`);
+        }
+    }
+    
+    if (validPool.length > 0) {
+        S.pool = validPool;
+    } else {
+        console.error('❌ Wszystkie wartości w pool nieprawidłowe! Reset.');
+        S.pool = [2, 4, 8, 16, 32];
+    }
+    
+    // ✅ WALIDACJA 3: Sprawdź czy next jest w pool
+    if (!S.pool.includes(S.next)) {
+        console.warn(`⚠️ Next (${S.next}) nie jest w pool [${S.pool.map(v => fVal(v)).join(', ')}]`);
+        S.next = S.pool[Math.floor(Math.random() * S.pool.length)];
+    }
+    
+    dom.game.innerHTML = '';
+    
+    // ✅ WALIDACJA 4: Odtwórz tylko klocki które są w pool
+    for (let i = 0; i < data.grid.length; i++) {
+        if (data.grid[i]) {
+            // ✅ Sprawdź czy wartość klocka jest w pool
+            if (!S.pool.includes(data.grid[i])) {
+                console.warn(`⚠️ Klocek ${fVal(data.grid[i])} w pozycji ${i} nie jest w pool! Pomijam...`);
+                continue; // ✅ NIE TWÓRZ tego klocka
+            }
+            
+            const x = i % COLS;
+            const y = Math.floor(i / COLS);
+            S.grid[i] = createBlock(data.grid[i], x, y * SIZE);
+        }
+    }
+    
+    dom.score.textContent = fVal(S.score);
+    updateSkillBadges();
+    applyPendingRewards();
+    
+    console.log(`✅ resumeGame() - Pool: [${S.pool.map(v => fVal(v)).join(', ')}], Next: ${fVal(S.next)}`);
+
+    // ✅ WALIDACJA 5: Sprawdź czy trzeba nadrobić poziomy (BEZ USUWANIA KLOCKÓW)
+    const maxBlockOnBoard = Math.max(...S.grid.filter(b => b).map(b => b.v), 0);
+    if (maxBlockOnBoard >= 512) {
+        const isPowerOf2 = (maxBlockOnBoard & (maxBlockOnBoard - 1)) === 0;
+        if (isPowerOf2 && !S.reachedLvls.has(maxBlockOnBoard)) {
+            console.log(`🔔 Wykryto pominięty poziom ${fVal(maxBlockOnBoard)} - aktualizuję POOL (bez usuwania klocków)`);
+            // ✅ WywołajcalculateGameSize(); z skipRemoval=true aby TYLKO zaktualizować pool, NIE usuwać klocków
+            await checkLevelUp(maxBlockOnBoard, true);
+        }
+    }
+    
+    const topBar = document.getElementById('top-score-bar');
+    if (topBar) topBar.style.display = 'flex';
+    
+    dom.modal.classList.remove('active');
+    
+    S.paused = false;
+    S.isProcessing = false;
+    wasHidden = false;
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    if (!S.active) {
+        spawn();
+    } else {
+        startAnimation();
+    }
+    
+    console.log('✅ resumeGame() KONIEC - gra gotowa');
+}
+
+function newGame() {
+    const nameInput = document.getElementById('player-name');
+    const name = nameInput ? nameInput.value.trim() : "";
+
+    if (!name) {
+        if (nameInput) {
+            nameInput.style.border = "2px solid #ef4444";
+            nameInput.placeholder = "WPISZ IMIĘ!";
+        }
+        return; 
+    }
+
+    S.playerName = name.substring(0, 10);
+    localStorage.removeItem('merge_v3_save');
+
+    // Wyświetlamy tutorial
+    dom.modalTitle.textContent = t('ui.howToPlay');
+    dom.modalDesc.innerHTML = `
+        <div class="tutorial-item">
+            <div style="font-size: 24px; margin-bottom: 5px;">💣</div>
+            <b>${t('ui.bomb')}</b><br>
+            <span style="font-size: 14px;">${t('ui.bombDesc')}</span>
+        </div>
+        <div class="tutorial-item">
+            <div style="font-size: 24px; margin-bottom: 5px;">🔨</div>
+            <b>${t('ui.hammer')}</b><br>
+            <span style="font-size: 14px;">${t('ui.hammerDesc')}</span>
+        </div>
+        <button class="btn-skill modal-btn" onclick="startGameAfterTutorial()">
+            ${t('ui.start')}
+        </button>
+    `;
+}
+// Nowa funkcja pomocnicza, którą musisz dodać:
+function startGameAfterTutorial() {
+    console.log('🎮 startGameAfterTutorial() START');
+    
+    // ✅ POKAŻ pasek z wynikiem i reklamą OD RAZU
+    const topBar = document.getElementById('top-score-bar');
+    const adButton = document.getElementById('ad-button');
+    if (topBar) {
+        topBar.style.display = 'flex';
+        console.log('✅ Top bar pokazany');
+    }
+    if (adButton) {
+        adButton.style.display = 'flex';
+        console.log('✅ Ad button pokazany');
+    }
+    
+    // ✅ Zamknij modal
+    dom.modal.classList.remove('active');
+    
+    // ✅ Zastosuj nagrody
+    applyPendingRewards();
+    
+    // ✅ RESET STANU
+    S.score = 0;
+    S.grid = Array(COLS * ROWS).fill(null);
+    S.paused = false;
+    S.isProcessing = false;
+    wasHidden = false;
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    // ✅ Wyczyść planszę
+    dom.game.innerHTML = '';
+    
+    // ✅ Spawn i start
+    if (!S.active) spawn();
+    
+    console.log('✅ startGameAfterTutorial() KONIEC');
+}
+function startNewGame() {
+    S.grid = Array(COLS * ROWS).fill(null);
+    S.active = null;
+    S.next = 2;
+    S.score = 0;
+    S.bombs = 3;
+    S.hammers = 3;
+    S.paused = false;
+    S.mode = null;
+    S.speed = DEFAULT_SPEED;
+    S.isProcessing = false;
+    S.pool = [2, 4, 8, 16, 32];
+    S.reachedLvls = new Set();
+    S.autoFastFall = false;
+    S.yAccumulator = 0;
+
+// ✅ WALIDACJA: Upewnij się że next jest w pool
+    if (!S.pool.includes(S.next)) {
+        S.next = S.pool[Math.floor(Math.random() * S.pool.length)];
+    }
+
+    dom.game.innerHTML = '';
+    dom.score.textContent = '0';
+
+    updateSkillBadges();
+    
+    dom.modal.classList.remove('active');
+    
+    // ✅ POKAŻ PRZYCISK REKLAMY
+    const topBar = document.getElementById('top-score-bar');
+    const adButton = document.getElementById('ad-button');
+    if (topBar) topBar.style.display = 'flex';
+    if (adButton) adButton.style.display = 'flex';
+    
+    S.paused = false;
+    spawn();
+    startAnimation();
+}
+
+// ✅ ROZSZERZONA NOTACJA: K, M, B, T, Qa...Dc, A, B, C...Z, AA, AB...
+// ✅ POPRAWIONY SYSTEM NOTACJI: K, M, B, T, Q → AA, AB...AZ, BA...ZZ, AAA...
+function fVal(v) {
+    if (typeof v === 'object' && v.mantissa !== undefined) {
+        v = v.mantissa * Math.pow(10, v.exponent);
+    }
+    
+    if (v < 1000) return Math.floor(v).toString();
+    
+    // Oblicz wykładnik (ile razy dzielimy przez 1000)
+    const exponent = Math.floor(Math.log10(v) / 3);
+    const mantissa = Math.floor(v / Math.pow(10, exponent * 3)); // ✅ Pełna liczba
+    
+    // Predefiniowane sufiksy - TYLKO DO Q
+    const suffixes = ['', 'K', 'M', 'B', 'T', 'Q'];
+    
+    if (exponent < suffixes.length) {
+        return mantissa + suffixes[exponent];
+    }
+    
+    // ✅ PO 1000Q (exponent=6) idą litery: AA, AB, AC...
+    const letterIndex = exponent - suffixes.length;
+    const suffix = getLetterSuffix(letterIndex);
+    
+    return mantissa + suffix;
+}
+
+// ✅ GENERUJE SUFIKSY: AA, AB...AZ (0-25), BA, BB...BZ (26-51), CA...ZZ
+function getLetterSuffix(index) {
+    let suffix = '';
+    let num = index;
+    
+    // Pierwsza litera (dziesiątki)
+    const firstLetter = Math.floor(num / 26);
+    suffix = String.fromCharCode(65 + firstLetter); // A, B, C...
+    
+    // Druga litera (jednostki)
+    const secondLetter = num % 26;
+    suffix += String.fromCharCode(65 + secondLetter); // A, B, C...
+    
+    return suffix;
+}
+// Dodaj na początku:
+const blockPool = [];
+const MAX_POOL_SIZE = 50;
+
+const BLOCK_COLORS = {
+    2:   '#6b5b95', // stonowany fiolet
+    4:   '#c27ba0', // stonowany różowy
+    8:   '#d4af37', // stonowany złoty
+    16:  '#5f9ea0', // stonowany morski
+    32:  '#9370db', // stonowany lawendowy
+    64:  '#bc8f8f', // stonowany róż
+    128: '#cd853f', // stonowany brązowy
+    256: '#66cdaa', // stonowany miętowy
+    512: '#4682b4'  // stonowany niebieski
+};
+
+// ✅ FORMATOWANIE DLA RANKINGU - dokładniejsze (2 miejsca po przecinku)
+function formatRankingScore(score) {
+    if (typeof score === 'object' && score.mantissa !== undefined) {
+        score = score.mantissa * Math.pow(10, score.exponent);
+    }
+    if (typeof score === 'string') {
+        score = parseFloat(score);
+    }
+    
+    if (score < 1000) return Math.floor(score).toString();
+    
+    const exponent = Math.floor(Math.log10(score) / 3);
+    const mantissa = Math.floor(score / Math.pow(10, exponent * 3)); // ✅ Pełna liczba
+    
+    const suffixes = ['', 'K', 'M', 'B', 'T', 'Q'];
+    
+    if (exponent < suffixes.length) {
+        return mantissa + suffixes[exponent];
+    }
+    
+    const letterIndex = exponent - suffixes.length;
+    const suffix = getLetterSuffix(letterIndex);
+    return mantissa + suffix;
+}
+	
+// 👑 SYSTEM KORONY NA NAJWYŻSZYM KLOCKU
+// 👑 SYSTEM KORONY NA NAJWYŻSZYM KLOCKU - POPRAWIONY
+function updateHighestBlock() {
+    let maxValue = 0;
+    let maxBlock = null;
+    
+    // Znajdź najwyższy klocek na planszy (włącznie z aktywnym)
+    for (let i = 0; i < S.grid.length; i++) {
+        const block = S.grid[i];
+        if (block && block.v >= 512 && block.v > maxValue) {
+            maxValue = block.v;
+            maxBlock = block;
+        }
+    }
+    
+    // Sprawdź też aktywny klocek
+    if (S.active && S.active.v >= 512 && S.active.v > maxValue) {
+        maxValue = S.active.v;
+        maxBlock = S.active;
+    }
+    
+    // Usuń koronę ze wszystkich klocków
+    const allBlocks = dom.game.querySelectorAll('.block');
+    allBlocks.forEach(el => {
+        const crown = el.querySelector('.block-crown');
+        if (crown) crown.remove();
+    });
+    
+    // Dodaj koronę do najwyższego (jeśli >= 512)
+    if (maxBlock && maxBlock.el && maxValue >= 512) {
+        let crown = maxBlock.el.querySelector('.block-crown');
+        if (!crown) {
+            crown = document.createElement('div');
+            crown.className = 'block-crown';
+            crown.textContent = '👑';
+            maxBlock.el.insertBefore(crown, maxBlock.el.firstChild);
+        }
+    }
+}
+
+function createBlock(v, x, y) {
+
+    let el;
+    
+    if (blockPool.length > 0) {
+        el = blockPool.pop();
+        el.className = 'block no-fall-transition';
+    } else {
+        el = document.createElement('div');
+        el.className = 'block no-fall-transition';
+    }
+
+ // ✅ Ustaw wartość jako tekst (bez korony - doda się przez updateHighestBlock)
+    el.textContent = fVal(v);
+    
+    // ✅ Position absolute + flex dla centrowania
+    el.style.position = 'absolute';
+    el.style.display = 'flex';
+    el.style.flexDirection = 'column';
+    el.style.alignItems = 'center';
+    el.style.justifyContent = 'center';
+    
+    el.textContent = fVal(v);
+    el.style.width = el.style.height = `${SIZE - 6}px`;
+    el.style.backgroundColor = getBlockColor(v)
+    
+       // ✅ Dynamiczna czcionka - mniejsza dla wartości >= 8192
+    if (SIZE < 50) {
+        el.style.fontSize = v >= 8192 ? '18px' : '20px'; // 11 14
+    } else {
+        el.style.fontSize = v >= 8192 ? '20px' : '26px'; // 18 26
+    }
+    
+    const block = { v, x, y, el };
+    
+    // ✅ POPRAWKA - Ustaw pozycję PRZED dodaniem do DOM
+    el.style.left = `${x * SIZE + 3}px`;
+    el.style.top = `${y}px`;
+    
+    dom.game.appendChild(el);
+    return block;
+}
+
+function getBlockColor(value) {
+    // 1️⃣ Ręczne kolory
+    if (BLOCK_COLORS[value]) {
+        return BLOCK_COLORS[value];
+    }
+
+    // 2️⃣ Cache z Map (szybsze)
+    if (COLOR_CACHE.has(value)) {
+        return COLOR_CACHE.get(value);
+    }
+
+    // 3️⃣ Generuj kolor
+    const level = Math.log2(value);
+    const baseLevel = 9;
+    const index = level - baseLevel;
+    const hueStep = 29;
+    const hue = (215 + index * hueStep) % 360;
+    const saturation = 48;
+    const lightness = 58 - (index % 3) * 3;
+    const color = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+
+    // ✅ Dodaj do cache z limitem
+    if (COLOR_CACHE.size >= MAX_CACHE_SIZE) {
+        const firstKey = COLOR_CACHE.keys().next().value;
+        COLOR_CACHE.delete(firstKey);
+    }
+    COLOR_CACHE.set(value, color);
+    
+    return color;
+}
+
+// Zwracanie do pool'a zamiast remove():
+// ✅ POPRAWIONA funkcja recycleBlock
+function recycleBlock(block) {
+    if (!block || !block.el) return;
+    
+    const el = block.el;
+    block.el = null; // ✅ Wyczyść referencję od razu (zapobiega memory leak)
+    
+    if (!el.parentNode) return; // Nie ma w DOM - pomiń
+    
+    el.remove();
+    
+    // ✅ Recykling tylko jeśli pool nie jest pełny
+    if (blockPool.length < MAX_POOL_SIZE) {
+        // Reset stylów jednym przypisaniem (szybsze niż 5 osobnych)
+        el.className = 'block no-fall-transition';
+        el.style.cssText = 'transform: none; opacity: 1;';
+        blockPool.push(el);
+    }
+}
+// Użyj w executeGroupMerge() i innych miejscach:
+// setTimeout(() => recycleBlock(block), 300);
+function updatePos(block) {
+    // ✅ Sprawdź czy klocek i jego element istnieją
+    if (!block || !block.el) {
+        console.warn('⚠️ updatePos: klocek nie istnieje!');
+        return;
+    }
+    
+    // ✅ USUŃ CHECK parentNode - pozycję można ustawić przed dodaniem do DOM
+    block.el.style.left = `${block.x * SIZE + 3}px`;
+    block.el.style.top = `${block.y}px`;
+}
+
+function checkColl(x, y) {
+    const gy = Math.floor((y + SIZE - 6 - 5) / SIZE); // -5px marginesu
+    if (gy >= ROWS) return true;
+    if (S.grid[gy * COLS + x]) return true;
+    return false;
+}
+// ✅ NOWA FUNKCJA - z akumulatorem subpikseli
+// Dodaj na początku skryptu:
+const TARGET_FPS = 60;
+const FRAME_TIME = 1000 / TARGET_FPS; // 16.67ms
+let lastRenderTime = 0;
+
+function startAnimation() {
+    if (isAnimating) return;
+    isAnimating = true;
+    
+    // ✅ RESET CZASU PRZY STARCIE ANIMACJI
+    lastFrameTime = performance.now();
+    lastRenderTime = performance.now();
+    S.yAccumulator = 0;
+    console.log('▶️ START ANIMACJI - reset czasu');
+    
+    function animate(currentTime) {
+        if (!isAnimating) {
+            console.error('❌ ANIMACJA ZATRZYMANA - isAnimating=false');
+            return;
+        }
+        
+        const elapsed = currentTime - lastRenderTime;
+        if (elapsed < FRAME_TIME) {
+            animationFrameId = requestAnimationFrame(animate);
+            return;
+        }
+        
+        lastRenderTime = currentTime - (elapsed % FRAME_TIME);
+        
+        // ✅ RESET CZASU gdy jesteśmy zablokowani
+        if (S.paused || !S.active || S.mode || S.isProcessing) {
+            lastFrameTime = performance.now();
+            animationFrameId = requestAnimationFrame(animate);
+            return;
+        }
+
+        const now = performance.now();
+        const delta = (now - lastFrameTime) / 16.67;
+        lastFrameTime = now;
+
+        let speed = S.autoFastFall ? FAST_FALL_SPEED : S.speed;
+        console.log('📊 Speed:', speed, 'autoFastFall:', S.autoFastFall, 'Y:', S.active.y);
+        
+        S.yAccumulator += speed * delta;
+        
+        if (S.yAccumulator >= 1) {
+            const pixels = Math.floor(S.yAccumulator);
+            S.active.y += pixels;
+            S.yAccumulator -= pixels;
+            
+            if (checkColl(S.active.x, S.active.y)) {
+                console.log('💥 KOLIZJA - lockBlock');
+                S.active.y = Math.floor(S.active.y / SIZE) * SIZE;
+                S.yAccumulator = 0;
+                updatePos(S.active);
+                
+                S.autoFastFall = false; 
+                isAnimating = false;
+                lockBlock(S.active);
+                return; 
+            } else {
+                updatePos(S.active);
+            }
+        }
+        animationFrameId = requestAnimationFrame(animate);
+    }
+    
+    animate(lastRenderTime);
+    
+    lastRenderTime = performance.now();
+    animate(lastRenderTime);
+}
+// ✅ NOWA FUNKCJA - Zatrzymaj animację
+function stopAnimation() {
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+    }
+    isAnimating = false;
+    console.log('🛑 Stop animacji');
+}
+
+async function lockBlock(block) {
+    console.log('🔒 lockBlock START');
+    
+    if (S.isProcessing) {
+        console.warn('⚠️ lockBlock wywołane podczas przetwarzania!');
+        return;
+    }
+    
+    const gy = Math.floor(block.y / SIZE);
+    block.y = gy * SIZE;
+    block.el.classList.remove('no-fall-transition');
+    updatePos(block);
+    
+    vibrate(30);
+    // 🔊 Dźwięk opadnięcia (zagra tylko jeśli NIE będzie merge)
+    
+    const landedIdx = gy * COLS + block.x;
+    S.grid[landedIdx] = block;
+    S.active = null;
+    S.isProcessing = true;
+    
+	updateHighestBlock();
+
+    console.log('⏹️ stopAnimation przed merge');
+    stopAnimation();
+    
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    console.log('🔄 globalGridScan START');
+    const hadMerge = await globalGridScan(landedIdx);
+    console.log('✅ globalGridScan KONIEC, hadMerge:', hadMerge);
+    
+    // ✅ Jeśli NIE było merge - zagraj dźwięk opadnięcia
+    if (!hadMerge) {
+        playSound('drop');
+    }
+    
+    S.isProcessing = false;
+    saveGame();
+    
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    console.log('🆕 Wywołuję spawn()');
+    spawn();
+    console.log('🔒 lockBlock KONIEC');
+}
+
+function collectMergeGroup(startIdx) {
+    const startBlock = S.grid[startIdx];
+    if (!startBlock) return [];
+
+    const group = [startIdx];
+    const visited = new Set([startIdx]);
+    const stack = [startIdx];
+
+    while (stack.length) {
+        const idx = stack.pop();
+        const x = idx % COLS;
+        const y = Math.floor(idx / COLS);
+
+        const neighbors = [
+            [x + 1, y],
+            [x - 1, y],
+            [x, y + 1],
+            [x, y - 1]
+        ];
+
+        for (const [nx, ny] of neighbors) {
+            if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) continue;
+            const nIdx = ny * COLS + nx;
+            if (visited.has(nIdx)) continue;
+            
+            const nb = S.grid[nIdx];
+            if (nb && nb.v === startBlock.v) {
+                visited.add(nIdx);
+                group.push(nIdx);
+                stack.push(nIdx);
+            }
+        }
+    }
+    return group;
+}
+
+async function globalGridScan(priorityIdx = null) {
+    let merged;
+    let iterations = 0;
+    const MAX_ITERATIONS = 20;
+    
+    // ✅ LICZNIK MERGE DLA COMBO
+    let mergeChain = [];
+
+    do {
+        merged = false;
+        iterations++;
+        
+        if (iterations > MAX_ITERATIONS) {
+            console.warn('⚠️ Przekroczono limit iteracji merge!');
+            break;
+        }
+        
+        // ✅ PRIORYTET 1: Sprawdź klocek który właśnie powstał z merge
+    if (S.justMerged !== null && S.grid[S.justMerged]) {
+        const group = collectMergeGroup(S.justMerged);
+        if (group.length > 1) {
+            const baseBlock = S.grid[S.justMerged];
+            const mergeValue = baseBlock ? baseBlock.v : 0;
+            const oldIdx = S.justMerged; // ✅ Zapisz stare miejsce
+            
+            await executeGroupMerge(group, S.justMerged);
+            merged = true;
+            
+            // ✅ ZAPISZ MERGE DO ŁAŃCUCHA
+            mergeChain.push({
+                count: group.length,
+                value: mergeValue,
+                result: mergeValue * Math.pow(2, group.length - 1)
+            });
+            
+            // ✅ GRAWITACJA PO MERGE
+            await applyFullGravity();
+            
+            // ✅ ZNAJDŹ GDZIE KLOCEK JEST TERAZ (może spaść w dół)
+            const newBlock = S.grid[oldIdx];
+            if (newBlock) {
+                // Klocek nadal w tym samym miejscu
+                S.justMerged = oldIdx;
+            } else {
+                // Klocek spadł - znajdź go w tej samej kolumnie
+                const col = oldIdx % COLS;
+                let newIdx = null;
+                for (let row = ROWS - 1; row >= 0; row--) {
+                    const idx = row * COLS + col;
+                    const block = S.grid[idx];
+                    if (block && block.v === mergeValue * Math.pow(2, group.length - 1)) {
+                        newIdx = idx;
+                        break;
+                    }
+                }
+                S.justMerged = newIdx;
+            }
+            
+            continue;
+        } else {
+            // Nie ma merge w tym miejscu - wyczyść justMerged
+            S.justMerged = null;
+        }
+    }
+
+        
+            // PRIORYTET 2: Sprawdź klocek który spadł
+    if (priorityIdx !== null && S.grid[priorityIdx]) {
+        const group = collectMergeGroup(priorityIdx);
+        if (group.length > 1) {
+            const baseBlock = S.grid[priorityIdx];
+            const mergeValue = baseBlock ? baseBlock.v : 0;
+            const oldIdx = priorityIdx; // ✅ Zapisz stare miejsce
+            
+            await executeGroupMerge(group, priorityIdx);
+            merged = true;
+            priorityIdx = null;
+            
+            // ✅ ZAPISZ MERGE DO ŁAŃCUCHA
+            mergeChain.push({
+                count: group.length,
+                value: mergeValue,
+                result: mergeValue * Math.pow(2, group.length - 1)
+            });
+            
+            // ✅ GRAWITACJA PO MERGE
+            await applyFullGravity();
+            
+            // ✅ ZNAJDŹ GDZIE KLOCEK JEST TERAZ
+            const newBlock = S.grid[oldIdx];
+            if (newBlock) {
+                S.justMerged = oldIdx;
+            } else {
+                const col = oldIdx % COLS;
+                let newIdx = null;
+                for (let row = ROWS - 1; row >= 0; row--) {
+                    const idx = row * COLS + col;
+                    const block = S.grid[idx];
+                    if (block && block.v === mergeValue * Math.pow(2, group.length - 1)) {
+                        newIdx = idx;
+                        break;
+                    }
+                }
+                S.justMerged = newIdx;
+            }
+            
+            continue;
+        }
+    }
+
+
+        // ✅ PRIORYTET 3: SKANUJ OD DOŁU DO GÓRY (od końca tablicy)
+        for (let i = S.grid.length - 1; i >= 0; i--) {
+            const block = S.grid[i];
+            if (!block) continue;
+
+            const group = collectMergeGroup(i);
+            if (group.length > 1) {
+                const mergeValue = block.v;
+                
+                await executeGroupMerge(group, i);
+                merged = true;
+                
+                // ✅ ZAPISZ MERGE DO ŁAŃCUCHA
+                mergeChain.push({
+                    count: group.length,
+                    value: mergeValue,
+                    result: mergeValue * Math.pow(2, group.length - 1)
+                });
+                
+                // ✅ NATYCHMIASTOWA GRAWITACJA PO MERGE
+                await applyFullGravity();
+                break; // Rozpocznij nową iterację od dołu
+            }
+        }
+    } while (merged);
+    
+    console.log(`🔄 Merge iterations: ${iterations}, Chain length: ${mergeChain.length}`);
+    
+    // ✅ POKAŻ COMBO JEŚLI BYŁO 3+ MERGE
+    if (mergeChain.length >= 3) {
+        const totalValue = mergeChain.reduce((sum, m) => sum + m.result, 0);
+        showComboEffect(mergeChain.length, totalValue);
+        
+        // ✅ CZEKAJ AŻ COMBO SIĘ ZAKOŃCZY
+        await new Promise(resolve => {
+            const checkCombo = setInterval(() => {
+                // Zakończ oczekiwanie gdy combo się skończy LUB gdy jest aktywny modal level up
+                if (!comboActive || dom.modal.classList.contains('active')) {
+                    clearInterval(checkCombo);
+                    resolve();
+                }
+            }, 50);
+        });
+    } else if (mergeChain.length > 0) {
+        // ✅ BYŁ MERGE ALE BEZ COMBO - zagraj dźwięk merge
+        playSound('merge');
+    }
+    
+    validateGrid();
+    
+    // ✅ WYCZYŚĆ justMerged na końcu
+    S.justMerged = null;
+    
+    // ✅ ZWRÓĆ info czy było jakiekolwiek merge
+    return mergeChain.length > 0;
+}
+// 🎆 FUNKCJA FAJERWERKÓW
+function createFireworks() {
+    const colors = ['#fbbf24', '#f59e0b', '#38bdf8', '#10b981', '#ef4444', '#a855f7'];
+    
+    for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * (window.innerHeight * 0.5);
+            
+            // Główna eksplozja
+            for (let j = 0; j < 30; j++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.left = x + 'px';
+                firework.style.top = y + 'px';
+                firework.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                const angle = (j / 30) * Math.PI * 2;
+                const velocity = 50 + Math.random() * 100;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+                
+                firework.style.setProperty('--tx', `${tx}px`);
+                firework.style.setProperty('--ty', `${ty}px`);
+                firework.style.animation = `firework-explosion ${0.8 + Math.random() * 0.4}s ease-out forwards`;
+                
+                document.body.appendChild(firework);
+                setTimeout(() => firework.remove(), 1500);
+            }
+        }, i * 300);
+    }
+}
+
+// 🎊 FUNKCJA CONFETTI
+function createConfetti() {
+    const colors = ['#fbbf24', '#f59e0b', '#38bdf8', '#10b981', '#ef4444', '#a855f7'];
+    const shapes = ['▮', '●', '★', '◆'];
+    
+    for (let i = 0; i < 50; i++) {
+        setTimeout(() => {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.textContent = shapes[Math.floor(Math.random() * shapes.length)];
+            confetti.style.left = Math.random() * window.innerWidth + 'px';
+            confetti.style.top = '-20px';
+            confetti.style.color = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.fontSize = (10 + Math.random() * 10) + 'px';
+            confetti.style.animationDelay = Math.random() * 0.5 + 's';
+            confetti.style.animationDuration = (2 + Math.random()) + 's';
+            
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 4000);
+        }, i * 30);
+    }
+}
+
+// ✨ FUNKCJA GWIAZDEK
+function createStars() {
+    const rect = dom.modal.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    
+    for (let i = 0; i < 12; i++) {
+        const star = document.createElement('div');
+        star.className = 'star-particle';
+        star.textContent = '⭐';
+        star.style.left = centerX + 'px';
+        star.style.top = centerY + 'px';
+        star.style.animationDelay = (i * 0.1) + 's';
+        
+        document.body.appendChild(star);
+        setTimeout(() => star.remove(), 2000);
+    }
+}
+
+// ============================================================
+// 🎯 SYSTEM COMBO
+// ============================================================
+
+let comboActive = false;
+let comboTimeout = null;
+
+// WyÅwietl efekt combo
+function showComboEffect(comboCount, totalValue) {
+    if (comboCount < 3) return;
+    
+    comboActive = true;
+    S.paused = true;
+S.comboActive = true;
+    stopAnimation();
+    
+    // ✅ JEŚLI MODAL JEST JUŻ AKTYWNY (level up) - skróć czas combo
+    const isModalActive = dom.modal.classList.contains('active');
+    const comboDisplayTime = isModalActive ? 500 : 1000; // Krócej gdy modal aktywny
+    
+    // ... reszta kodu bez zmian aż do setTimeout ...
+     
+    // Wybierz tekst i dźwięk
+    let comboLabel = 'AMAZING!';
+    let soundType = 'combo3';
+    
+    if (comboCount >= 5) {
+        comboLabel = 'INCREDIBLE!';
+        soundType = 'combo5';
+    } else if (comboCount === 4) {
+        comboLabel = 'FANTASTIC!';
+        soundType = 'combo4';
+    } else {
+        comboLabel = 'AMAZING!';
+        soundType = 'combo3';
+    }
+    
+    // Tłumaczenia
+    const comboLabels = {
+        3: {
+            pl: 'NIESAMOWITE!',
+            en: 'AMAZING!',
+            es: '¡INCREÍBLE!',
+            de: 'ERSTAUNLICH!',
+            fr: 'INCROYABLE!',
+            ru: 'УДИВИТЕЛЬНО!',
+            zh: '惊人的！',
+            ja: '素晴らしい！',
+            ko: '놀라운！',
+            pt: 'INCRÍVEL!'
+        },
+        4: {
+            pl: 'FANTASTYCZNE!',
+            en: 'FANTASTIC!',
+            es: '¡FANTÁSTICO!',
+            de: 'FANTASTISCH!',
+            fr: 'FANTASTIQUE!',
+            ru: 'ФАНТАСТИКА!',
+            zh: '太棒了！',
+            ja: '素晴らしい！',
+            ko: '환상적！',
+            pt: 'FANTÁSTICO!'
+        },
+        5: {
+            pl: 'NIEWIARYGODNE!',
+            en: 'INCREDIBLE!',
+            es: '¡IMPOSIBLE!',
+            de: 'UNGLAUBLICH!',
+            fr: 'EXTRAORDINAIRE!',
+            ru: 'НЕВЕРОЯТНО!',
+            zh: '难以置信！',
+            ja: '信じられない！',
+            ko: '믿을 수 없는！',
+            pt: 'INACREDITÁVEL!'
+        }
+    };
+    
+    const labelKey = comboCount >= 5 ? 5 : comboCount === 4 ? 4 : 3;
+    comboLabel = comboLabels[labelKey][currentLang] || comboLabels[labelKey].en;
+    
+    // Aktualizuj UI
+    document.getElementById('combo-text').textContent = `×${comboCount}`;
+    document.getElementById('combo-label').textContent = comboLabel;
+    document.getElementById('combo-value').textContent = `+${fVal(totalValue)}`;
+    
+    // Pokaż overlay
+    const overlay = document.getElementById('combo-overlay');
+    overlay.classList.add('active');
+    
+    // Efekty
+    vibrate([50, 50, 100, 50, 150]);
+    
+    // ✅ DŹWIĘK COMBO - amazing dla x3, fantastic dla x4, incredible dla x5+
+    if (comboCount >= 5) {
+        playSound('combo5'); // inc.mp3
+    } else if (comboCount === 4) {
+        playSound('combo4'); // fantastic.mp3
+    } else {
+        playSound('combo3'); // amazing.mp3
+    }
+    
+    createComboParticles(comboCount);
+    
+    // Dodatkowe fajerwerki dla combo x5+
+    if (comboCount >= 5) {
+        createFireworks();
+        setTimeout(() => createFireworks(), 200);
+    }
+    
+    // Auto wznowienie po 1000ms
+    comboTimeout = setTimeout(() => {
+        resumeFromCombo();
+    }, 1000);
+}
+
+// ✅ KLIKNIĘCIE W COMBO = NATYCHMIASTOWE WZNOWIENIE
+document.addEventListener('DOMContentLoaded', () => {
+    const comboOverlay = document.getElementById('combo-overlay');
+    if (comboOverlay) {
+        comboOverlay.addEventListener('click', () => {
+            if (comboActive) {
+                resumeFromCombo();
+            }
+        });
+    }
+});
+
+// Wznów grę po combo
+function resumeFromCombo() {
+    if (comboTimeout) {
+        clearTimeout(comboTimeout);
+        comboTimeout = null;
+    }
+    
+    const overlay = document.getElementById('combo-overlay');
+    overlay.classList.remove('active');
+    
+    comboActive = false;
+    S.comboActive = false; // ✅ Reset flagi w state
+    
+    // ✅ ODBLOKUJ PRZYCISKI
+    const buttons = ['btn-ranking', 'btn-new-game', 'btn-bomb', 'btn-hammer', 'btn-pause'];
+    buttons.forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('disabled');
+        }
+    });
+    
+    if (dom.modal.classList.contains('active')) {
+        console.log('⏸️ Combo zakończone, ale modal jest aktywny - pozostawiam pauzę');
+        return;
+    }
+    
+    S.paused = false;
+    
+    // ✅ RESET CZASU przed wznowieniem
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    if (S.active && !S.isProcessing) {
+        startAnimation();
+        console.log('▶️ Gra wznowiona po combo');
+    }
+}
+
+// Particles dla combo
+function createComboParticles(count) {
+    const emojis = ['⭐', '✨', '💫', '🌟', '⚡', '🔥', '💥'];
+    const particleCount = Math.min(count * 8, 50);
+    
+    for (let i = 0; i < particleCount; i++) {
+        setTimeout(() => {
+            const particle = document.createElement('div');
+            particle.className = 'combo-particle';
+            particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+            
+            const startX = window.innerWidth / 2;
+            const startY = window.innerHeight / 2;
+            
+            particle.style.left = startX + 'px';
+            particle.style.top = startY + 'px';
+            
+            const angle = (Math.random() * Math.PI * 2);
+            const distance = 100 + Math.random() * 200;
+            const tx = Math.cos(angle) * distance;
+            const ty = Math.sin(angle) * distance;
+            
+            particle.style.setProperty('--tx', `${tx}px`);
+            particle.style.setProperty('--ty', `${ty}px`);
+            
+            document.body.appendChild(particle);
+            setTimeout(() => particle.remove(), 1000);
+        }, i * 15);
+    }
+}
+
+
+// 🚪 Zamknięcie modalu z czyszczeniem klas
+// 🚪 Zamknięcie modalu z czyszczeniem klas
+// 🚪 Zamknięcie modalu Level Up z wznowieniem gry
+function closeLevelUpModal() {
+    // Usuń specjalną klasę modal-content
+    document.getElementById('modal-content').classList.remove('level-up-modal');
+    
+    // Zamknij modal
+    dom.modal.classList.remove('active');
+    
+    // ✅ SPRAWDŹ CZY COMBO JEST AKTYWNE
+    if (comboActive) {
+        console.log('⏸️ Modal zamknięty, ale combo jest aktywne - czekam na zakończenie combo');
+        return; // resumeFromCombo() wznowi grę po zakończeniu combo
+    }
+    
+    // ✅ WZNÓW GRĘ
+    S.paused = false;
+    S.autoFastFall = false;
+    S.yAccumulator = 0;
+    
+    // ✅ UKRYJ OVERLAY PAUZY (jeśli był widoczny)
+    hidePauseOverlay();
+    
+    // ✅ URUCHOM ANIMACJĘ
+    if (S.active && !S.isProcessing) {
+        lastFrameTime = performance.now();
+        startAnimation();
+        console.log('✅ Gra wznowiona po Level Up - animacja uruchomiona');
+    } else if (!S.active) {
+        // Jeśli nie ma aktywnego klocka, spawnuj nowy
+        spawn();
+        console.log('✅ Gra wznowiona - spawn nowego klocka');
+    }
+}
+
+// ✅ NAPRAWIONA FUNKCJA MERGE
+// ✅ NOWY KOD - z animacją "przyciągania":
+async function executeGroupMerge(group, preferredBaseIdx = null) {
+    // ✅ WALIDACJA na wejściu
+    const validGroup = group.filter(idx => {
+        const block = S.grid[idx];
+        return block && block.el && block.el.parentNode;
+    });
+    
+    if (validGroup.length !== group.length) {
+        console.warn('⚠️ Wykryto nieważne klocki w grupie merge!');
+    }
+    
+    if (validGroup.length < 2) {
+        console.warn('⚠️ Za mało klocków do merge po walidacji');
+        return;
+    }
+
+    // ✅ NOWA INTELIGENTNA LOGIKA - wykryj czy grupa jest pozioma/pionowa
+    // ✅ NOWA LOGIKA - preferuj spadający klocek, potem najniższy
+    let baseIdx;
+    
+        if (preferredBaseIdx !== null && validGroup.includes(preferredBaseIdx)) {
+        // PRIORYTET 1: Użyj preferowany, ALE jeśli jest klocek poniżej niego w grupie - preferuj ten niższy
+        // (dla kaskady: nowo utworzony [8] nie przyciąga [16], ale [16] przyciąga [8])
+        const lowestInGroup = validGroup.reduce((best, idx) => {
+            return Math.floor(idx / COLS) > Math.floor(best / COLS) ? idx : best;
+        });
+        baseIdx = lowestInGroup;
+        console.log('🎯 BaseIdx = najniższy (dla kaskady):', baseIdx, `(${baseIdx % COLS}, ${Math.floor(baseIdx / COLS)})`);
+    } else {
+
+        // PRIORYTET 2: NAJNIŻSZY klocek w grupie (największy Y, potem najmniejszy X)
+        // To symuluje "przyciąganie" w dół i lewo (naturalny kierunek grawitacji)
+        baseIdx = validGroup.reduce((best, idx) => {
+            const bestY = Math.floor(best / COLS);
+            const bestX = best % COLS;
+            const idxY = Math.floor(idx / COLS);
+            const idxX = idx % COLS;
+            
+            // Preferuj niższy (większy Y)
+            if (idxY > bestY) return idx;
+            if (idxY < bestY) return best;
+            
+            // Jeśli ten sam rząd, preferuj lewszy (mniejszy X)
+            if (idxX < bestX) return idx;
+            return best;
+        });
+        console.log('⬇️ BaseIdx = najniższy klocek:', baseIdx, `(${baseIdx % COLS}, ${Math.floor(baseIdx / COLS)})`);
+    }
+
+
+    const baseBlock = S.grid[baseIdx];
+    
+    // ✅ Sprawdź czy baseBlock jest ważny
+    if (!baseBlock || !baseBlock.el || !baseBlock.el.parentNode) {
+        console.error('❌ BaseBlock nieważny!');
+        return;
+    }
+    
+    const count = validGroup.length;
+    const newVal = baseBlock.v * Math.pow(2, count - 1);
+
+    // ✨ Efekt świecenia
+    const baseX = baseIdx % COLS;
+    const baseY = Math.floor(baseIdx / COLS);
+    createMergeGlow(baseX, baseY * SIZE);
+
+    // Animuj znikanie pozostałych klocków
+    const blocksToRemove = [];
+    for (const idx of validGroup) {
+        if (idx !== baseIdx) {
+            const block = S.grid[idx];
+            
+            // ✅ PODWÓJNA WALIDACJA
+            if (!block || !block.el || !block.el.parentNode) {
+                console.warn(`⚠️ Klocek ${idx} już nie istnieje w DOM`);
+                S.grid[idx] = null;
+                continue;
+            }
+            
+            block.el.classList.add('merge-fade');
+            
+            const x = idx % COLS;
+            const y = Math.floor(idx / COLS);
+            createMergeParticles(x, y * SIZE, 3);
+            
+            // ✅ NATYCHMIAST oznacz jako null
+            S.grid[idx] = null;
+            blocksToRemove.push(block);
+        }
+    }
+
+    await new Promise(r => setTimeout(r, 100));
+
+    // ✅ USUŃ z DOM z zabezpieczeniem
+    for (const block of blocksToRemove) {
+        if (block && block.el && block.el.parentNode) {
+            block.el.remove();
+        }
+    }
+
+    // ✅ Sprawdź czy baseBlock nadal istnieje przed aktualizacją
+    if (!baseBlock.el || !baseBlock.el.parentNode) {
+        console.error('❌ BaseBlock zniknął podczas merge!');
+        S.grid[baseIdx] = null;
+        return;
+    }
+
+    // Aktualizuj bazowy klocek z efektami
+    baseBlock.v = newVal;
+    baseBlock.el.textContent = fVal(newVal);
+    baseBlock.el.style.backgroundColor = getBlockColor(newVal);
+
+    updateHighestBlock();
+
+    // ✅ Dynamiczna czcionka
+    if (SIZE < 50) {
+        baseBlock.el.style.fontSize = newVal >= 8192 ? '22px' : '26px';
+    } else {
+        baseBlock.el.style.fontSize = newVal >= 8192 ? '22px' : '26px';
+    }
+    
+    baseBlock.el.classList.add('merge-pop', 'merge-shine');
+    playSound('merge');
+
+    const vibratePattern = count === 2 ? 50 : 
+                           count === 3 ? [40, 60, 40] :
+                           count === 4 ? [50, 100, 50] :
+                           [50, 100, 50, 100, 50];
+    vibrate(vibratePattern);
+    
+    await new Promise(r => setTimeout(r, 400));
+    
+    baseBlock.el.classList.remove('merge-pop', 'merge-shine');
+
+    // Punkty i level up
+    S.score += newVal;
+    dom.score.textContent = fVal(S.score);
+
+    const isPowerOf2 = (newVal & (newVal - 1)) === 0;
+    if (newVal >= 512 && isPowerOf2 && !S.reachedLvls.has(newVal)) {
+        await checkLevelUp(newVal);
+    }
+
+    // Grawitacja
+    await applyFullGravity();
+    
+    // ✅ WALIDACJA po merge
+    validateGrid();
+    
+    // ✅ Zapisz gdzie był merge
+    S.justMerged = baseIdx;
+}
+
+// ✅ POPRAWIONA - usuwa klocki z planszy I z pool'a
+// ✅ DYNAMICZNA FUNKCJA - generuje regułę dla dowolnego poziomu
+function getLevelRule(level) {
+    // Wzór: poziom 512 → usuń 2 (512/256), dodaj 64 (512/8)
+    //       poziom 1024 → usuń 4 (1024/256), dodaj 128 (1024/8)
+    //       poziom 65536 → usuń 256, dodaj 8192, itd.
+    return {
+        remove: level / 256,
+        add: level / 8
+    };
+}
+
+// ✅ NOWA FUNKCJA - zbiera wszystkie poziomy do obsłużenia
+function getMissedLevels(targetLevel) {
+    const levels = [];
+    let currentLevel = 512; // Pierwszy poziom
+    
+    // Zbierz wszystkie poziomy potęgi 2 od 512 do targetLevel
+    while (currentLevel <= targetLevel) {
+        if (!S.reachedLvls.has(currentLevel)) {
+            levels.push(currentLevel);
+        }
+        currentLevel *= 2; // Następna potęga 2
+    }
+    
+    return levels;
+}
+
+// ✅ NOWY KOD - z zabezpieczeniem:
+async function checkLevelUp(val, skipRemoval = false) {
+    const isPowerOf2 = (val & (val - 1)) === 0;
+    if (val < 512 || !isPowerOf2) {
+        return;
+    }
+    
+    console.log(`🎯 Osiągnięto poziom ${fVal(val)}`);
+    
+    S.paused = true;
+    stopAnimation();
+
+    S.bombs += 1;
+    S.hammers += 1;
+    updateSkillBadges();
+    
+    const missedLevels = getMissedLevels(val);
+    
+    if (missedLevels.length === 0) {
+        console.log('ℹ️ Wszystkie poziomy już obsłużone');
+        showLevelUpModal(val, `Gratulacje! Osiągnięto poziom <b>${fVal(val)}</b>!`);
+        return;
+    }
+    
+    console.log(`📋 Poziomy do obsłużenia:`, missedLevels.map(l => fVal(l)));
+    
+    const toRemove = new Set();
+    const toAdd = new Set();
+    
+    for (const level of missedLevels) {
+        const rule = getLevelRule(level);
+        toRemove.add(rule.remove);
+        toAdd.add(rule.add);
+        S.reachedLvls.add(level);
+    }
+    
+    console.log(`🗑️ ${skipRemoval ? 'POMIJAM' : 'Usuwam'}:`, Array.from(toRemove).map(v => fVal(v)));
+    console.log(`➕ Dodaję:`, Array.from(toAdd).map(v => fVal(v)));
+    
+    S.isProcessing = true;
+    S.paused = true;
+    stopAnimation();
+    
+    // ✅ USUŃ aktywny klocek TYLKO jeśli skipRemoval = false
+    if (!skipRemoval && S.active && toRemove.has(S.active.v)) {
+        console.warn(`⚠️ Aktywny klocek (${fVal(S.active.v)}) zostanie usunięty`);
+        if (S.active.el && S.active.el.parentNode) {
+            S.active.el.remove();
+        }
+        S.active = null;
+    }
+    
+    // ✅ USUŃ z planszy TYLKO jeśli skipRemoval = false
+    if (!skipRemoval) {
+        for (const removeValue of toRemove) {
+            await removeBlocksFromBoard(removeValue);
+        }
+    } else {
+        console.log('⏭️ Pomijam usuwanie klocków (wznowienie gry)');
+    }
+    
+    // ✅ Reszta bez zmian - aktualizacja pool
+    const oldPoolSize = S.pool.length;
+    S.pool = S.pool.filter(v => !toRemove.has(v));
+    
+    for (const addValue of toAdd) {
+        if (!S.pool.includes(addValue)) {
+            S.pool.push(addValue);
+        }
+    }
+    
+    S.pool.sort((a, b) => a - b);
+    
+    console.log(`📦 Pool: ${oldPoolSize} → ${S.pool.length} ([${S.pool.map(v => fVal(v)).join(', ')}])`);
+    
+    if (S.pool.length === 0) {
+        console.error('❌ KRYTYCZNY BŁĄD: Pool pusty! Resetuję...');
+        S.pool = Array.from(toAdd);
+    }
+    
+    if (!S.pool.includes(S.next)) {
+        const oldNext = S.next;
+        S.next = S.pool[Math.floor(Math.random() * S.pool.length)];
+        console.log(`🔄 Next: ${fVal(oldNext)} → ${fVal(S.next)}`);
+        renderNext();
+    }
+    
+    S.isProcessing = false;
+    
+    console.log(`✅ POZIOM ${fVal(val)} ZAKOŃCZONY!`);
+    console.log(`   Pool: [${S.pool.map(v => fVal(v)).join(', ')}]`);
+    console.log(`   Next: ${fVal(S.next)}`);
+    
+    let description = '';
+    
+    if (toRemove.size > 0 && !skipRemoval) {
+        const removedList = Array.from(toRemove)
+            .sort((a, b) => a - b)
+            .map(v => `<b style="color: #ef4444;">${fVal(v)}</b>`)
+            .join(', ');
+        description += `Usunięto klocki: ${removedList}!<br>`;
+    }
+    
+    if (toAdd.size > 0) {
+        const addedList = Array.from(toAdd)
+            .sort((a, b) => a - b)
+            .map(v => `<b style="color: #10b981;">${fVal(v)}</b>`)
+            .join(', ');
+        description += `Dodano do puli: ${addedList}!`;
+    }
+    
+    showLevelUpModal(val, description);
+}
+// ✅ NOWA FUNKCJA - Usuwa wszystkie klocki o danej wartości z planszy
+async function removeBlocksFromBoard(value) {
+    let removed = 0;
+    
+    for (let i = 0; i < S.grid.length; i++) {
+        const block = S.grid[i];
+        if (block && block.v === value) {
+            // Animacja znikania
+            block.el.style.transition = 'all 0.3s ease';
+            block.el.style.transform = 'scale(0)';
+            block.el.style.opacity = '0';
+            
+            // Usuń z DOM po animacji
+            setTimeout(() => block.el.remove(), 300);
+            
+            // Usuń z siatki
+            S.grid[i] = null;
+            removed++;
+        }
+    }
+    
+    if (removed > 0) {
+        console.log(`🗑️ Usunięto ${removed} klocków o wartości ${value}`);
+        await new Promise(r => setTimeout(r, 350)); // Czekaj na animację
+        
+        // Zastosuj grawitację
+        await applyFullGravity();
+    }
+    
+    return removed;
+}
+
+function showLevelUpModal(val, desc) {
+    S.paused = true;
+    stopAnimation();
+    
+    // 🎇 EFEKTY - OGRANICZONE dla wydajności
+    vibrate([100, 50, 100, 50, 200]);
+    playSound('levelup');
+    
+    // ✅ TYLKO 3 fajerwerki zamiast 8
+    for (let i = 0; i < 3; i++) {
+        setTimeout(() => createFireworks(), i * 300);
+    }
+    
+    // ✅ TYLKO 1 confetti zamiast 2
+    setTimeout(() => createConfetti(), 200);
+    
+    // ✅ TYLKO 1 gwiazdki zamiast 2
+    setTimeout(() => createStars(), 400);
+    
+    const levelText = t('ui.levelUp').replace('{level}', fVal(val));
+    
+    // 🏆 Wybór emoji pucharu
+    let trophyEmoji = '🏆';
+    if (val >= 4096) trophyEmoji = '👑';
+    else if (val >= 2048) trophyEmoji = '🏆';
+    else if (val >= 1024) trophyEmoji = '🥇';
+    
+    document.getElementById('modal-content').classList.add('level-up-modal');
+    
+    dom.modalTitle.innerHTML = `
+        <div class="trophy-icon">${trophyEmoji}</div>
+        <div class="level-up-text" style="margin-top: 15px; animation: pulse-glow 0.8s ease-in-out infinite;">
+            ${levelText}
+        </div>
+    `;
+    
+    dom.modalDesc.innerHTML = `
+        <div style="margin: 25px 0;">
+            <div class="level-number" style="animation: pulse-glow 1s ease-in-out infinite;">${fVal(val)}</div>
+        </div>
+        
+        <div style="margin: 20px 0; font-size: 15px; line-height: 1.8; color: #cbd5e1;">
+            ${desc}
+        </div>
+        
+        <div style="background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(245, 158, 11, 0.1)); 
+                    padding: 20px; 
+                    border-radius: 15px; 
+                    margin: 20px 0;
+                    border: 2px solid rgba(251, 191, 36, 0.2);
+                    box-shadow: inset 0 0 20px rgba(251, 191, 36, 0.1);">
+            <div style="font-size: 16px; color: #fbbf24; margin-bottom: 12px; font-weight: 700;">
+                🎁 ${t('ui.rewards')}
+            </div>
+            <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+                <span class="reward-badge">💣 +1 ${t('ui.bomb')}</span>
+                <span class="reward-badge">🔨 +1 ${t('ui.hammer')}</span>
+            </div>
+        </div>
+        
+        <div style="margin: 15px 0; font-size: 13px; color: #64748b; background: rgba(15, 23, 42, 0.5); padding: 12px; border-radius: 10px;">
+            <b style="color: #94a3b8;">🎲 ${t('ui.availableBlocks')}:</b><br>
+            <span style="color: #38bdf8; font-size: 14px; font-weight: 600;">
+                ${S.pool.map(v => fVal(v)).join(' • ')}
+            </span>
+        </div>
+        
+        <button class="btn-skill modal-btn"
+        onclick="closeLevelUpModal()"
+        style="margin-top: 20px;
+               width: 100%; /* ✅ NOWE - pełna szerokość */
+               max-width: 280px; /* ✅ NOWE - max szerokość */
+               background: linear-gradient(135deg, #fbbf24, #f59e0b);
+               border-color: #fbbf24;
+               color: #000;
+               font-weight: 600; /* ✅ Zmienione z 700 */
+               font-size: 13px; /* ✅ NOWE - trochę mniejszy font */
+               box-shadow: 0 5px 20px rgba(251, 191, 36, 0.4);
+               animation: pulse 1s ease-in-out infinite;
+               display: block; /* ✅ NOWE */
+               margin-left: auto; /* ✅ NOWE - wyśrodkowanie */
+               margin-right: auto; /* ✅ NOWE - wyśrodkowanie */
+               padding: 0 12px;"> 
+    ✨ ${t('ui.continue')}
+</button>
+    `;
+    
+    dom.modal.classList.add('active');
+}
+
+async function applyFullGravity() {
+    let moved;
+    do {
+        moved = false;
+        for (let x = 0; x < COLS; x++) {
+            for (let y = ROWS - 2; y >= 0; y--) {
+                const idx = y * COLS + x;
+                const block = S.grid[idx];
+                
+                if (block) {
+                    const belowIdx = (y + 1) * COLS + x;
+                    if (!S.grid[belowIdx]) {
+                        // Przesuń w dół
+                        S.grid[belowIdx] = block;
+                        S.grid[idx] = null;
+                        block.y = (y + 1) * SIZE;
+                        updatePos(block);
+                        moved = true;
+                    }
+                }
+            }
+        }
+        if (moved) await new Promise(r => setTimeout(r, 80)); // 🔥 Zwiększone z 80ms na 120ms
+    } while (moved);
+}
+
+// 📳 SYSTEM WIBRACJI
+// ðŸ"³ SYSTEM WIBRACJI - POPRAWIONY
+// 📳 SYSTEM WIBRACJI - NAPRAWIONY DLA ANDROID
+function vibrate(pattern) {
+    // ✅ Sprawdź czy wibracje są włączone
+    const enabled = localStorage.getItem('vibrate_enabled') !== 'false';
+    if (!enabled) {
+        console.log('📳 Wibracje wyłączone w ustawieniach');
+        return;
+    }
+    
+    try {
+        // ✅ NOWA LOGIKA - najpierw Android, potem navigator
+        if (typeof Android !== 'undefined' && Android.vibrate) {
+            // 🤖 Android WebView - bezpośrednie wywołanie Java
+            const duration = Array.isArray(pattern) ? pattern[0] : pattern;
+            Android.vibrate(duration);
+            console.log('📳 Wibracja Android:', duration);
+            return;
+        }
+        
+        // 🌐 Fallback - standardowe API
+        if ('vibrate' in navigator) {
+            const vibratePattern = Array.isArray(pattern) ? pattern : [pattern];
+            const result = navigator.vibrate(vibratePattern);
+            console.log('📳 Wibracja navigator:', vibratePattern, 'Status:', result);
+        } else {
+            console.warn('⚠️ Wibracje nie są obsługiwane');
+        }
+    } catch (e) {
+        console.error('❌ Błąd wibracji:', e);
+    }
+}
+
+// ✅ Test wibracji przy starcie (opcjonalnie - usuń po testach)
+function testVibration() {
+    console.log('🧪 Test wibracji...');
+    vibrate(100);
+    setTimeout(() => vibrate([50, 100, 50]), 300);
+}
+dom.game.onclick = async (e) => {
+    if (!S.mode || S.isProcessing) return;
+    
+    const rect = dom.game.getBoundingClientRect();
+    const x = Math.floor((e.clientX - rect.left) / SIZE);
+    const y = Math.floor((e.clientY - rect.top) / SIZE);
+    
+    // ✅ ZABEZPIECZENIE 1: Sprawdź czy w rzędzie/kolumnie jest jakikolwiek klocek
+    if (S.mode === 'bomb') {
+        // Sprawdź czy w danym rzędzie jest JAKIKOLWIEK klocek
+        let hasBlockInRow = false;
+        for (let i = 0; i < COLS; i++) {
+            if (S.grid[y * COLS + i]) {
+                hasBlockInRow = true;
+                break;
+            }
+        }
+        
+        if (!hasBlockInRow) {
+            console.warn('⚠️ Brak klocków w tym rzędzie!');
+            return; // ⛔ NIE ODEJMUJ BOMBY
+        }
+    }
+    
+    // ✅ ZABEZPIECZENIE 2: Młotek - sprawdź czy kliknięto na klocek
+    if (S.mode === 'hammer') {
+        if (!S.grid[y * COLS + x]) {
+            console.warn('⚠️ Nie kliknięto na klocek!');
+            return; // ⛔ NIE ODEJMUJ MŁOTKA
+        }
+    }
+    
+    // ✅ DOPIERO TERAZ ROZPOCZNIJ PRZETWARZANIE
+    S.isProcessing = true;
+
+    if (S.mode === 'bomb' && S.bombs > 0) {
+   
+
+     // ✅ EFEKT BOMBY - animacja eksplozji dla całego rzędu
+        for (let i = 0; i < COLS; i++) {
+            let b = S.grid[y * COLS + i];
+            if (b) { 
+                b.el.classList.add('bomb-explosion');
+                createExplosionParticles(i, b.y, 6);
+                setTimeout(() => b.el.remove(), 400);
+                S.grid[y * COLS + i] = null; 
+            }
+        }
+
+
+
+
+        S.bombs--; // ✅ TERAZ ODEJMIJ BOMBĘ
+        await new Promise(r => setTimeout(r, 400));
+    } 
+else if (S.mode === 'hammer' && S.hammers > 0) {
+        let b = S.grid[y * COLS + x];
+        if (b) {
+
+ vibrate([25, 50, 25]);
+            // ✅ EFEKT MŁOTKA - animacja uderzenia
+            b.el.classList.add('hammer-smash');
+            createExplosionParticles(x, b.y, 5);
+            setTimeout(() => b.el.remove(), 350);
+            S.grid[y * COLS + x] = null; 
+            S.hammers--; // ✅ TERAZ ODEJMIJ MŁOTEK
+            await new Promise(r => setTimeout(r, 350));
+    
+
+    }
+    }
+
+
+    
+    updateSkillBadges();
+    setMode(null);
+    await applyFullGravity();
+    await globalGridScan();
+    S.isProcessing = false;
+};
+function setMode(m) {
+    const wasInMode = S.mode !== null;
+    
+    if (S.mode === m) {
+        S.mode = null;
+    } else {
+        S.mode = m;
+    }
+    
+    // ✅ RESET CZASU przy przełączaniu trybu
+    if (wasInMode !== (S.mode !== null)) {
+        lastFrameTime = performance.now();
+        S.yAccumulator = 0;
+        console.log('🔄 Reset czasu animacji - tryb:', S.mode || 'NORMALNY');
+    }
+    
+    document.body.className = S.mode ? 'mode-' + S.mode : '';
+    document.getElementById('btn-bomb').classList.toggle('active', S.mode === 'bomb');
+    document.getElementById('btn-hammer').classList.toggle('active', S.mode === 'hammer');
+}
+
+function updateSkillBadges() {
+    dom.bCount.textContent = S.bombs;
+    dom.hCount.textContent = S.hammers;
+}
+
+function executeRestart() {
+    const nameInput = document.getElementById('player-name-new');
+    if (nameInput && nameInput.value.trim()) {
+        S.playerName = nameInput.value.trim().substring(0, 10);
+    }
+    
+    if (!S.playerName) {
+        alert(t('ui.enterNamePrompt'));
+        return;
+    }
+    
+S.justMerged = null;
+    console.log('🔄 executeRestart() START');
+    
+    // ✅ STOP wszystkiego
+    if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+    }
+    isAnimating = false;
+    stopAnimation();
+    
+    localStorage.removeItem('merge_v3_save');
+    
+    // ✅ RESET KOMPLETNY
+    S.grid = Array(COLS * ROWS).fill(null);
+    S.active = null;
+    S.next = 2;
+    S.score = 0;
+    S.bombs = 3;
+    S.hammers = 3;
+    S.pool = [2, 4, 8, 16, 32];
+    S.reachedLvls = new Set();
+    S.isProcessing = false;
+    S.paused = false;
+    S.mode = null;
+    S.autoFastFall = false;
+    S.yAccumulator = 0;
+    S.speed = DEFAULT_SPEED;
+    wasHidden = false; // ✅ WAŻNE
+
+    // ✅ Wyczyść planszę
+    dom.game.innerHTML = '';
+    dom.score.textContent = '0';
+    updateSkillBadges();
+    
+    // ✅ POKAŻ pasek z reklamą
+    const topBar = document.getElementById('top-score-bar');
+    const adButton = document.getElementById('ad-button');
+    if (topBar) topBar.style.display = 'flex';
+    if (adButton) adButton.style.display = 'flex';
+    
+    // ✅ Zamknij modal
+    dom.modal.classList.remove('active');
+    
+    // ✅ RESET czasów
+    lastFrameTime = performance.now();
+    lastRenderTime = performance.now();
+    S.yAccumulator = 0;
+    
+    // ✅ Start z opóźnieniem
+    setTimeout(() => {
+        spawn();
+        console.log('✅ executeRestart() - gra uruchomiona');
+    }, 100);
+}
+
+// ✨ Efekt świecenia w miejscu merge
+function createMergeGlow(x, y) {
+    const glow = document.createElement('div');
+    glow.className = 'merge-glow';
+    glow.style.left = `${x * SIZE + SIZE / 2 - 30}px`;
+    glow.style.top = `${y + SIZE / 2 - 30}px`;
+    glow.style.width = '60px';
+    glow.style.height = '60px';
+    
+    dom.game.appendChild(glow);
+    setTimeout(() => glow.remove(), 500);
+}
+
+// ✨ Delikatne particles dla merge
+function createMergeParticles(x, y, count = 3) {
+    if (activeParticles > MAX_PARTICLES - count) return;
+    
+    const centerX = x * SIZE + SIZE / 2;
+    const centerY = y + SIZE / 2;
+    
+    for (let i = 0; i < count; i++) {
+        activeParticles++;
+        const particle = document.createElement('div');
+        particle.style.position = 'absolute';
+        particle.style.left = `${centerX}px`;
+        particle.style.top = `${centerY}px`;
+        particle.style.width = '6px';
+        particle.style.height = '6px';
+        particle.style.background = '#38bdf8';
+        particle.style.borderRadius = '50%';
+        particle.style.pointerEvents = 'none';
+        particle.style.zIndex = '100';
+        
+        const angle = (i / count) * Math.PI * 2;
+        const distance = 20 + Math.random() * 15;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance;
+        
+        particle.style.setProperty('--tx', `${tx}px`);
+        particle.style.setProperty('--ty', `${ty}px`);
+        particle.style.animation = 'particle-fly 0.4s ease-out forwards';
+        
+        dom.game.appendChild(particle);
+        setTimeout(() => {
+            particle.remove();
+            activeParticles--;
+        }, 400);
+    }
+}
+
+function spawn() {
+S.justMerged = null;
+    // ✅ Szybkie warunki najpierw (bez console.warn w produkcji)
+    if (S.isProcessing || S.active) return;
+    
+    // Reset czasu
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+  
+    // 1. Sprawdź, które kolumny mają wolne miejsce w najwyższym rzędzie (y=0)
+    const availableCols = [];
+    for (let c = 0; c < COLS; c++) {
+        if (!S.grid[c]) { 
+            availableCols.push(c);
+        }
+    }
+    
+    // 2. Jeśli brak wolnych miejsc na górze -> KONIEC GRY
+    if (availableCols.length === 0) {
+        endGame();
+        return;
+    }
+    
+    // 3. LOSOWANIE KOLUMNY
+    const randomIndex = Math.floor(Math.random() * availableCols.length);
+    const startCol = availableCols[randomIndex];
+    
+   // 4. ✅ WALIDACJA: Pobranie wartości z next
+    let v = S.next;
+    
+    // ✅ ZABEZPIECZENIE 1: Sprawdź czy pool nie jest pusty
+    if (!S.pool || S.pool.length === 0) {
+        console.error('❌ KRYTYCZNY BŁĄD: Pool jest pusty w spawn()!');
+        S.pool = [2, 4, 8, 16, 32]; // Reset awaryjny
+        v = 2;
+        S.next = 4;
+    }
+    // ✅ ZABEZPIECZENIE 2: Sprawdź czy next jest w pool
+    else if (!S.pool.includes(v) || v === null || v === undefined) {
+        console.warn(`⚠️ S.next (${v}) nie jest w pool [${S.pool.map(x => fVal(x)).join(', ')}]! Losowanie...`);
+        v = S.pool[Math.floor(Math.random() * S.pool.length)];
+    }
+    
+    // ✅ ZABEZPIECZENIE 3: Ustaw nowy next (zawsze z pool)
+    S.next = S.pool[Math.floor(Math.random() * S.pool.length)];
+    renderNext();
+    
+    console.log(`🎮 SPAWN → wartość: ${fVal(v)}, next: ${fVal(S.next)}, pool: [${S.pool.map(x => fVal(x)).join(', ')}]`);
+    
+    // 5. ✅ Tworzenie klocka
+    S.active = createBlock(v, startCol, 0);
+
+    
+    // ✅ RESET PARAMETRÓW
+    S.autoFastFall = false;
+    
+    // 6. Uruchomienie animacji jeśli nie działa
+    console.log('🎮 SPAWN - startAnimation, isAnimating przed:', isAnimating);
+    if (!isAnimating) {
+        startAnimation();
+        console.log('✅ startAnimation() wywołane, isAnimating po:', isAnimating);
+    } else {
+        console.log('ℹ️ Animacja już działa');
+    }
+}
+
+function renderNext() {
+    dom.next.innerHTML = '';
+    const b = document.createElement('div');
+    b.className = 'block';
+    b.style.position = 'relative';
+    b.style.width = b.style.height = '35px';
+    b.style.backgroundColor = getBlockColor(S.next); // ✅ POPRAWKA - używa tej samej funkcji co plansza
+    b.textContent = fVal(S.next);
+    b.style.fontSize = '10px';
+    dom.next.appendChild(b);
+}
+// 1. Deklaracja zmiennych (muszą być dostępne dla wszystkich listenerów)
+const keys = {};
+window.onkeydown = (e) => {
+    keys[e.key] = true;
+    if (S.paused || S.isProcessing || !S.active) return;
+    if (e.key === 'ArrowLeft' && S.active.x > 0 && !checkColl(S.active.x - 1, S.active.y) && canMoveToColumn(S.active.x, S.active.x - 1, S.active.y)) S.active.x--;
+    if (e.key === 'ArrowRight' && S.active.x < COLS-1 && !checkColl(S.active.x + 1, S.active.y) && canMoveToColumn(S.active.x, S.active.x + 1, S.active.y)) S.active.x++;
+};
+window.onkeyup = (e) => keys[e.key] = false;
+
+function togglePause() { 
+    S.paused = !S.paused;
+    
+    if (S.paused) {
+        stopAnimation();
+        showPauseOverlay();
+    } else {
+        hidePauseOverlay();
+        if (S.active) {
+            startAnimation();
+        }
+    }
+}
+
+function showPauseOverlay() {
+    // Utwórz overlay jeśli nie istnieje
+    let pauseOverlay = document.getElementById('pause-overlay');
+    if (!pauseOverlay) {
+        pauseOverlay = document.createElement('div');
+        pauseOverlay.id = 'pause-overlay';
+        pauseOverlay.style.cssText = `
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.95);
+            z-index: 90;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+        `;
+        pauseOverlay.innerHTML = `
+            <div style="text-align: center; max-width: 90%; width: 300px;">
+                <div style="font-size: 72px; margin-bottom: 20px;">⏸</div>
+                <h1 style="font-size: 48px; color: #38bdf8; margin-bottom: 20px; font-weight: 800;">${t('ui.pause')}</h1>
+                <button class="btn-skill modal-btn" onclick="togglePause()" 
+                        style="width: 100%; max-width: 200px; height: 50px; font-size: 16px; padding: 0; margin: 20px auto; display: block;">
+                    ▶️ ${t('ui.resume')}
+                </button>
+            </div>
+        `;
+        document.body.appendChild(pauseOverlay);
+    } else {
+        // Aktualizuj tekst przycisku jeśli język się zmienił
+        const button = pauseOverlay.querySelector('button');
+        if (button) {
+            button.innerHTML = `▶️ ${t('ui.resume')}`;
+        }
+        const title = pauseOverlay.querySelector('h1');
+        if (title) {
+            title.textContent = t('ui.pause');
+        }
+    }
+    pauseOverlay.style.display = 'flex';
+    
+    // Dezaktywuj przyciski
+    document.getElementById('btn-ranking').disabled = true;
+    document.getElementById('btn-new-game').disabled = true;
+    document.getElementById('btn-bomb').disabled = true;
+    document.getElementById('btn-hammer').disabled = true;
+    
+    document.getElementById('btn-ranking').classList.add('disabled');
+    document.getElementById('btn-new-game').classList.add('disabled');
+    document.getElementById('btn-bomb').classList.add('disabled');
+    document.getElementById('btn-hammer').classList.add('disabled');
+}
+function hidePauseOverlay() {
+    const pauseOverlay = document.getElementById('pause-overlay');
+    if (pauseOverlay) {
+        pauseOverlay.style.display = 'none';
+    }
+    
+    // Aktywuj przyciski
+    document.getElementById('btn-ranking').disabled = false;
+    document.getElementById('btn-new-game').disabled = false;
+    document.getElementById('btn-bomb').disabled = false;
+    document.getElementById('btn-hammer').disabled = false;
+    
+    document.getElementById('btn-ranking').classList.remove('disabled');
+    document.getElementById('btn-new-game').classList.remove('disabled');
+    document.getElementById('btn-bomb').classList.remove('disabled');
+    document.getElementById('btn-hammer').classList.remove('disabled');
+}
+function saveGame() {
+    // ✅ WALIDACJA przed zapisem
+    if (!S.pool || S.pool.length === 0) {
+        console.error('❌ Próba zapisu z pustym pool! Pomijam zapis.');
+        return;
+    }
+    
+    // ✅ Walidacja next
+    if (!S.pool.includes(S.next)) {
+        console.warn(`⚠️ Next ${S.next} nie jest w pool przed zapisem! Korekta...`);
+        S.next = S.pool[Math.floor(Math.random() * S.pool.length)];
+    }
+    
+    localStorage.setItem('merge_v3_save', JSON.stringify({
+        score: S.score, 
+        grid: S.grid.map(b => b ? b.v : null),
+        pool: S.pool, 
+        bombs: S.bombs, 
+        hammers: S.hammers, 
+        lvls: Array.from(S.reachedLvls), 
+        name: S.playerName
+    }));
+    
+    console.log(`💾 Zapisano grę - Pool: [${S.pool.map(v => fVal(v)).join(', ')}], Next: ${fVal(S.next)}`);
+    
+    saveLastPlayTime();
+}
+function showReturnMenu() {
+    // Zapisz stan gry
+    if (S.score > 0) {
+        saveGame();
+    }
+    
+    // Zatrzymaj animację
+    stopAnimation();
+    S.paused = true;
+    
+    // Pokaż menu
+    dom.modalTitle.textContent = t('ui.welcomeBack');
+    dom.modalDesc.innerHTML = `
+        <div class="modal-buttons-row" style="margin-top: 0;">
+            <button class="btn-skill modal-btn" onclick="continueGame()">
+                ${t('ui.resume')}
+            </button>
+            
+            <button class="btn-skill modal-btn" onclick="confirmNewGame()">
+                ${t('ui.newGame')}
+            </button>
+        </div>
+    `;
+    dom.modal.classList.add('active');
+}
+// ✅ Funkcja kontynuacji gry
+function continueGame() {
+    console.log('▶️ continueGame() START');
+    
+    // ✅ Zamknij modal
+    dom.modal.classList.remove('active');
+    
+    // ✅ RESET FLAG
+    S.paused = false;
+    S.isProcessing = false;
+    wasHidden = false; // ✅ WAŻNE
+    lastFrameTime = performance.now();
+    S.yAccumulator = 0;
+    
+    // ✅ POKAŻ pasek z reklamą
+    const topBar = document.getElementById('top-score-bar');
+    if (topBar) topBar.style.display = 'flex';
+    
+    // ✅ Uruchom animację
+    if (S.active) {
+        startAnimation();
+        console.log('✅ Animacja uruchomiona dla aktywnego klocka');
+    } else {
+        spawn();
+        console.log('✅ Spawn nowego klocka');
+    }
+}
+// ✅ OBSŁUGA ZDARZEŃ - minimalizacja/przywrócenie
+
+// 1️⃣ Wykrywanie zmiany widoczności karty
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        // Karta ukryta
+        console.log('📱 Gra zminimalizowana');
+        if (S.active && !S.isProcessing) {
+            stopAnimation();
+            S.paused = true;
+            wasHidden = true; // ✅ Zaznacz że była ukryta
+            saveGame();
+        }
+    } else {
+        // Karta przywrócona
+        console.log('📱 Gra przywrócona', {
+            wasHidden,
+            hasActive: !!S.active,
+            score: S.score,
+            modalActive: dom.modal.classList.contains('active')
+        });
+        
+        // ✅ UPROSZCZONY WARUNEK
+        if (wasHidden && S.active) {
+            wasHidden = false; // Reset flagi
+            setTimeout(() => showReturnMenu(), 100); // Małe opóźnienie dla pewności
+        }
+    }
+});
+
+// 2️⃣ Wykrywanie utraty focusu okna (Alt+Tab)
+window.addEventListener('blur', () => {
+    console.log('🔄 Utrata focusu');
+    if (S.active && !S.isProcessing) {
+        stopAnimation();
+        S.paused = true;
+        wasHidden = true; // ✅ Zaznacz
+        saveGame();
+    }
+});
+
+window.addEventListener('focus', () => {
+    console.log('🔄 Odzyskanie focusu', {
+        wasHidden,
+        hasActive: !!S.active,
+        isPaused: S.paused
+    });
+    
+    // ✅ UPROSZCZONY WARUNEK
+    if (wasHidden && S.active) {
+        wasHidden = false;
+        setTimeout(() => showReturnMenu(), 100);
+    }
+});
+
+// 3️⃣ MOBILNE - pagehide/pageshow
+window.addEventListener('pagehide', () => {
+    console.log('📱 Strona ukryta (pagehide)');
+    if (S.active) {
+        stopAnimation();
+        S.paused = true;
+        wasHidden = true;
+        saveGame();
+    }
+});
+
+window.addEventListener('pageshow', (event) => {
+    console.log('📱 Strona przywrócona (pageshow)', {
+        persisted: event.persisted,
+        wasHidden
+    });
+    
+    if (wasHidden && S.active) {
+        wasHidden = false;
+        setTimeout(() => showReturnMenu(), 100);
+    }
+});
+
+// 4️⃣ beforeunload - zapis przed zamknięciem
+window.addEventListener('beforeunload', (e) => {
+    if (S.score > 0 && S.active) {
+        saveGame();
+    }
+});
+
+// ✅ NOWA FUNKCJA - sprawdza czy można przejść między kolumnami
+function canMoveToColumn(fromX, toX, currentY) {
+    if (fromX === toX) return true;
+    
+    const gy = Math.floor(currentY / SIZE);
+    const startCol = Math.min(fromX, toX);
+    const endCol = Math.max(fromX, toX);
+    
+    // Sprawdź wszystkie kolumny pośrednie na tej wysokości
+    for (let col = startCol; col <= endCol; col++) {
+        const idx = gy * COLS + col;
+        if (S.grid[idx]) return false; // Blokada - jest klocek na drodze
+    }
+    return true;
+}
+
+// ✅ JEDYNY listener pointerdown
+// ✅ JEDYNY listener pointerdown z szybkim opadaniem
+dom.game.addEventListener('pointerdown', (e) => {
+    if (!S.active || S.paused || S.isProcessing || S.mode) return; // ✅ Ignoruj gdy jest aktywny tryb skill
+
+    const rect = dom.game.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const col = Math.floor(x / (rect.width / COLS));
+
+    // ✅ PROSTA LOGIKA: 
+    // 1. Przesuń klocek do klikniętej kolumny (jeśli można)
+    // 2. Włącz szybkie opadanie
+    
+    if (col >= 0 && col < COLS) {
+        // Sprawdź czy można przesunąć do tej kolumny
+        if (!checkColl(col, S.active.y) && canMoveToColumn(S.active.x, col, S.active.y)) {
+            S.active.x = col;
+            updatePos(S.active);
+        }
+    }
+    
+    // ✅ ZAWSZE włącz szybkie opadanie po dotknięciu (niezależnie czy przesunięto)
+    if (!S.autoFastFall) {
+        S.autoFastFall = true;
+        console.log('⚡ Szybkie opadanie włączone');
+    }
+});
+
+function handleBackButton(e) {
+    e.preventDefault();
+    history.pushState(null, null, location.href);
+    
+    // ✅ ZAWSZE pokazuj dialog wyjścia
+    showExitConfirmDialog();
+}
+
+// ============================================================
+// 🔔 SYSTEM POWIADOMIEŃ
+// ============================================================
+
+// Prośba o zgodę na powiadomienia
+function requestNotificationPermission() {
+    const lastAsked = localStorage.getItem('notification_permission_asked');
+    const now = Date.now();
+    
+    // Pytaj raz na 7 dni jeśli odmówił
+    if (lastAsked && now - parseInt(lastAsked) < 7 * 24 * 60 * 60 * 1000) {
+        return;
+    }
+    
+    if (typeof Android !== 'undefined' && Android.requestNotificationPermission) {
+        Android.requestNotificationPermission();
+        localStorage.setItem('notification_permission_asked', now.toString());
+        console.log('🔔 Poproszono o zgodę na powiadomienia');
+    }
+}
+
+// ============================================================
+// 🔔 SYSTEM POWIADOMIEŃ - POPRAWIONY
+// ============================================================
+
+// Zapisz czas ostatniej gry + stan aktywności
+function saveLastPlayTime() {
+    const now = Date.now();
+    localStorage.setItem('last_play_time', now.toString());
+    
+    if (typeof Android !== 'undefined') {
+        // Poinformuj Android że gra jest AKTYWNA
+        Android.setGameActive(true);
+        
+        // Zaplanuj powiadomienia cykliczne (o 10:00 i 19:00)
+        scheduleDailyReminders();
+    }
+}
+
+// Zaplanuj powiadomienia cykliczne
+// ✅ NOWY KOD - poprawiona logika
+function scheduleDailyReminders() {
+    if (typeof Android === 'undefined') return;
+    
+ // ✅ DODANE - Tłumaczenia dla bonusu o 9:00
+    const bonusTitle = {
+        pl: '🎁 Dzienny bonus!',
+        en: '🎁 Daily bonus!',
+        es: '🎁 ¡Bono diario!',
+        de: '🎁 Täglicher Bonus!',
+        fr: '🎁 Bonus quotidien!',
+        ru: '🎁 Ежедневный бонус!',
+        zh: '🎁 每日奖励！',
+        ja: '🎁 デイリーボーナス！',
+        ko: '🎁 일일 보너스!',
+        pt: '🎁 Bônus diário!'
+    };
+    
+    const bonusMessage = {
+        pl: 'Twój codzienny bonus czeka! Odbierz nagrody ⭐',
+        en: 'Your daily bonus awaits! Collect rewards ⭐',
+        es: '¡Tu bono diario te espera! Recoge recompensas ⭐',
+        de: 'Dein täglicher Bonus wartet! Sammle Belohnungen ⭐',
+        fr: 'Ton bonus quotidien t\'attend! Collecte des récompenses ⭐',
+        ru: 'Твой ежедневный бонус ждёт! Собери награды ⭐',
+        zh: '你的每日奖励等着你！领取奖励 ⭐',
+        ja: 'デイリーボーナスが待っています！報酬を集めよう ⭐',
+        ko: '일일 보너스가 기다리고 있어요! 보상 수령 ⭐',
+        pt: 'Seu bônus diário aguarda! Colete recompensas ⭐'
+    };
+
+    const morningTitle = {
+        pl: 'Poranny quiz! 🌅',
+        en: 'Morning challenge! 🌅',
+        es: '¡Desafío matutino! 🌅',
+        de: 'Morgen-Herausforderung! 🌅',
+        fr: 'Défi matinal! 🌅',
+        ru: 'Утренний вызов! 🌅',
+        zh: '早晨挑战！🌅',
+        ja: '朝のチャレンジ！🌅',
+        ko: '아침 도전！🌅',
+        pt: 'Desafio matinal! 🌅'
+    };
+    
+    const morningMessage = {
+        pl: 'Zacznij dzień od BlockMerge! 🎮',
+        en: 'Start your day with BlockMerge! 🎮',
+        es: '¡Comienza tu día con BlockMerge! 🎮',
+        de: 'Starte deinen Tag mit BlockMerge! 🎮',
+        fr: 'Commence ta journée avec BlockMerge! 🎮',
+        ru: 'Начни день с BlockMerge! 🎮',
+        zh: '用BlockMerge开始你的一天！🎮',
+        ja: 'BlockMergeで一日を始めよう！🎮',
+        ko: 'BlockMerge로 하루를 시작하세요! 🎮',
+        pt: 'Comece seu dia com BlockMerge! 🎮'
+    };
+    
+    const eveningTitle = {
+        pl: 'Wieczorne wyzwanie! 🌙',
+        en: 'Evening challenge! 🌙',
+        es: '¡Desafío vespertino! 🌙',
+        de: 'Abend-Herausforderung! 🌙',
+        fr: 'Défi du soir! 🌙',
+        ru: 'Вечерний вызов! 🌙',
+        zh: '晚间挑战！🌙',
+        ja: '夜のチャレンジ！🌙',
+        ko: '저녁 도전！🌙',
+        pt: 'Desafio noturno! 🌙'
+    };
+    
+    const eveningMessage = {
+        pl: 'Czas na relaks z BlockMerge! 🎮',
+        en: 'Time to relax with BlockMerge! 🎮',
+        es: '¡Hora de relajarse con BlockMerge! 🎮',
+        de: 'Zeit zum Entspannen mit BlockMerge! 🎮',
+        fr: 'Il est temps de se détendre avec BlockMerge! 🎮',
+        ru: 'Время расслабиться с BlockMerge! 🎮',
+        zh: '放松时间到了！🎮',
+        ja: 'リラックスの時間です！🎮',
+        ko: '휴식 시간입니다! 🎮',
+        pt: 'Hora de relaxar com BlockMerge! 🎮'
+    };
+    
+    // ✅ Sprawdź czy Android ma odpowiednie metody
+    if (Android.scheduleMorningNotification && Android.scheduleEveningNotification) {
+    // ✅ Powiadomienie o bonusie o 9:00
+    Android.scheduleMorningNotification(
+        9, 0,
+        bonusTitle[currentLang] || bonusTitle.en,
+        bonusMessage[currentLang] || bonusMessage.en
+    );
+    
+    // Powiadomienie poranne o 10:00
+    Android.scheduleMorningNotification(
+        10, 0,
+        morningTitle[currentLang] || morningTitle.en,
+        morningMessage[currentLang] || morningMessage.en
+    );
+    
+    // Powiadomienie wieczorne o 19:00
+    Android.scheduleEveningNotification(
+        19, 0,
+        eveningTitle[currentLang] || eveningTitle.en,
+        eveningMessage[currentLang] || eveningMessage.en
+    );
+    
+    console.log('📅 Zaplanowano powiadomienia: 9:00, 10:00 i 19:00');
+} 
+    else if (Android.scheduleNotification) {
+        // Wersja z jedną metodą przyjmującą ID
+        Android.scheduleNotification(
+            'morning', 10, 0,
+            morningTitle[currentLang] || morningTitle.en,
+            morningMessage[currentLang] || morningMessage.en
+        );
+        
+        Android.scheduleNotification(
+            'evening', 19, 0,
+            eveningTitle[currentLang] || eveningTitle.en,
+            eveningMessage[currentLang] || eveningMessage.en
+        );
+        
+        console.log('📅 Zaplanowano powiadomienia: 10:00 i 19:00');
+    }
+    else {
+        console.warn('⚠️ Brak metod do planowania powiadomień w Android');
+    }
+}
+
+/*Poinformuj Android że gra jest NIEAKTYWNA (przy zamknięciu)
+window.addEventListener('pagehide', () => {
+    if (typeof Android !== 'undefined') {
+        Android.setGameActive(false);
+    }
+});*/
+
+/*window.addEventListener('beforeunload', () => {
+    if (typeof Android !== 'undefined') {
+        Android.setGameActive(false);
+    }
+});*/
+
+/*Zaplanuj powiadomienia przy starcie gry
+window.addEventListener('load', () => {
+    if (typeof Android !== 'undefined') {
+        Android.setGameActive(true);
+        scheduleDailyReminders();
+    }
+});*/
+
+// Wywołaj przy każdym zapisie gry
+function saveGame() {
+    localStorage.setItem('merge_v3_save', JSON.stringify({
+        score: S.score, 
+        grid: S.grid.map(b => b ? b.v : null),
+        pool: S.pool, 
+        bombs: S.bombs, 
+        hammers: S.hammers, 
+        lvls: Array.from(S.reachedLvls), 
+        name: S.playerName
+    }));
+    
+    // ✅ DODAJ - zapisz czas ostatniej gry
+    saveLastPlayTime();
+}
+
+// ✅ DODAJ na początku window.onload
+window.onload = () => {
+    checkAppVersion();
+    calculateGameSize();
+    updateUILanguage();
+    
+    lockOrientation();
+    loadDailyRewards();
+    
+    // ✅ NOWE - zaplanuj powiadomienia z tłumaczeniami (tylko raz)
+    const notificationsScheduled = localStorage.getItem('notifications_scheduled_v2');
+    if (!notificationsScheduled && typeof Android !== 'undefined') {
+        setTimeout(() => {
+            scheduleDailyReminders();
+            localStorage.setItem('notifications_scheduled_v2', 'true');
+            console.log('✅ Powiadomienia zaplanowane z tłumaczeniami');
+        }, 2000);
+    }
+    
+    history.pushState(null, null, location.href);
+    window.addEventListener('popstate', handleBackButton);
+};
+
+// ✅ DODAJ resize listener
+window.addEventListener('resize', () => {
+    const oldSize = SIZE;
+    calculateGameSize();
+    
+    // Jeśli SIZE się zmienił, przelicz pozycje wszystkich klocków
+    if (oldSize !== SIZE) {
+        S.grid.forEach(block => {
+            if (block) {
+                const gridY = Math.floor(block.y / oldSize);
+                block.y = gridY * SIZE;
+                updatePos(block);
+                
+                block.el.style.width = block.el.style.height = `${SIZE - 6}px`;
+                block.el.style.fontSize = block.v >= 1024 ? '14px' : '20px';
+            }
+        });
+        
+        if (S.active) {
+            const gridY = Math.floor(S.active.y / oldSize);
+            S.active.y = gridY * SIZE;
+            updatePos(S.active);
+            S.active.el.style.width = S.active.el.style.height = `${SIZE - 6}px`;
+        }
+    }
+});
+// let touchDropActive = false;
+
+// ✅ NOWA FUNKCJA - sprawdza czy można przejść między kolumnami
+function canMoveToColumn(fromX, toX, currentY) {
+    if (fromX === toX) return true;
+    
+    const gy = Math.floor(currentY / SIZE);
+    const startCol = Math.min(fromX, toX);
+    const endCol = Math.max(fromX, toX);
+    
+    // Sprawdź wszystkie kolumny pośrednie na tej wysokości
+    for (let col = startCol; col <= endCol; col++) {
+        const idx = gy * COLS + col;
+        if (S.grid[idx]) return false; // Blokada - jest klocek na drodze
+    }
+    return true;
+}
+
+</script>
+<!-- ✅ WYNIK NA GÓRZE EKRANU -->
+<!-- ✅ PRZYCISK REKLAMY NA GÓRZE -->
+<!-- ✅ WYNIK I REKLAMA NA GÓRZE -->
+<div id="top-score-bar" style="display: none;">
+    <div id="top-score">
+        <p style="font-size: 10px; color: #94a3b8; margin-bottom: 2px;" id="label-score">SCORE</p>
+        <h2 id="score" style="font-size: 24px; font-weight: 800; color: #38bdf8; margin: 0; line-height: 1;">0</h2>
+    </div>
+    
+    <!-- ✅ NOWE - Next box obok wyniku -->
+    <div id="next-box" style="background: var(--surface); border-radius: 10px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1); width: 50px; height: 50px;"></div>
+    
+    <button id="ad-button" onclick="showRewardedAd()">
+        🎁 <span id="ad-text">Watch Ad</span>
+    </button>
+</div>
+<script>
+// ✅ FUNKCJA WYŚWIETLANIA REKLAMY (wywołuje metodę Android)
+function showRewardedAd() {
+    try {
+        // Komunikacja z Android przez JavaScript Interface
+        if (typeof Android !== 'undefined') {
+            Android.showRewardedAd();
+            console.log('📢 Wywołano reklamę Android');
+        } else {
+            console.warn('⚠️ Android interface niedostępny');
+            alert('Reklamy dostępne tylko w aplikacji Android');
+        }
+    } catch (e) {
+        console.error('❌ Błąd wywołania reklamy:', e);
+    }
+}
+
+// 🔊 SYSTEM DŹWIĘKÓW
+// 🔊 SYSTEM DŹWIĘKÓW - MP3
+const sounds = {
+    merge: null,
+    drop: null,
+    levelup: null,
+    combo3: null,
+    combo4: null,
+    combo5: null,
+    initialized: false
+};
+
+function initSounds() {
+    if (sounds.initialized) return;
+    
+    try {
+        // ✅ Ścieżki dla Android Studio - folder sounds/
+        sounds.merge = new Audio('sounds/merge.mp3');
+        sounds.drop = new Audio('sounds/opadniecie.mp3');
+        sounds.levelup = new Audio('sounds/nowy_poziom.mp3');
+        sounds.combo3 = new Audio('sounds/amazing.mp3');      // AMAZING - combo x3
+        sounds.combo4 = new Audio('sounds/fantastic.mp3');    // FANTASTIC - combo x4
+        sounds.combo5 = new Audio('sounds/inc.mp3');          // INCREDIBLE - combo x5+
+        
+        // Ustawienia głośności (0.0 - 1.0)
+        sounds.merge.volume = 0.5;
+        sounds.drop.volume = 0.3;
+        sounds.levelup.volume = 0.6;
+        sounds.combo3.volume = 0.7;
+        sounds.combo4.volume = 0.75;
+        sounds.combo5.volume = 0.8;
+        
+        // Preload wszystkich dźwięków
+        Object.values(sounds).forEach(sound => {
+            if (sound && sound.load) {
+                sound.load();
+            }
+        });
+        
+        sounds.initialized = true;
+        console.log('✅ Dźwięki MP3 zainicjalizowane z folderu sounds/');
+    } catch (e) {
+        console.warn('⚠️ Nie można zainicjalizować dźwięków:', e);
+    }
+}
+function playSound(type) {
+    // ✅ Sprawdź czy dźwięki są włączone
+    const enabled = localStorage.getItem('sound_enabled') !== 'false';
+    if (!enabled) {
+        console.log('🔇 Dźwięki wyłączone w ustawieniach');
+        return;
+    }
+    
+    if (!sounds.initialized) initSounds();
+    
+    try {
+        const sound = sounds[type];
+        if (sound) {
+            // Zatrzymaj poprzednie odtwarzanie i zacznij od nowa
+            sound.currentTime = 0;
+            sound.play().catch(e => {
+                console.warn('⚠️ Błąd odtwarzania dźwięku:', type, e);
+            });
+            console.log('🔊 Odtwarzam:', type);
+        } else {
+            console.warn('⚠️ Brak dźwięku:', type);
+        }
+    } catch (e) {
+        console.warn('Błąd odtwarzania dźwięku:', e);
+    }
+}
+// âœ… FUNKCJA USUWANIA GÓRNYCH RZĘDÓW JAKO NAGRODA
+function removeTopRows() {
+    S.isProcessing = true;
+    
+    // ✅ Znajdź pierwsze 3 ZAJĘTE rzędy od góry
+    const occupiedRows = [];
+    for (let row = 0; row < ROWS && occupiedRows.length < 3; row++) {
+        for (let col = 0; col < COLS; col++) {
+            if (S.grid[row * COLS + col]) {
+                occupiedRows.push(row);
+                break; // Przejdź do następnego rzędu
+            }
+        }
+    }
+    
+    if (occupiedRows.length === 0) {
+        console.log('⚠️ Brak klocków na planszy');
+        S.isProcessing = false;
+        return;
+    }
+    
+    console.log(`🗑️ Usuwanie ${occupiedRows.length} rzędów:`, occupiedRows);
+    
+    // Usuń znalezione rzędy
+    for (const row of occupiedRows) {
+        for (let col = 0; col < COLS; col++) {
+            const idx = row * COLS + col;
+            const block = S.grid[idx];
+            if (block) {
+                block.el.classList.add('bomb-explosion');
+                createExplosionParticles(col, block.y, 6);
+                S.grid[idx] = null;
+                
+                setTimeout(() => {
+                    if (block.el && block.el.parentNode) {
+                        block.el.remove();
+                    }
+                }, 400);
+            }
+        }
+    }
+    
+    setTimeout(async () => {
+        await applyFullGravity();
+        await globalGridScan();
+        S.isProcessing = false;
+        console.log('✅ Nagroda za reklamę zastosowana!');
+    }, 450);
+}
+
+// ============================================================
+// 🛡️ SYSTEM ANTY-DUCHY
+// ============================================================
+
+// Funkcja walidacji - sprawdza czy DOM odpowiada S.grid
+function validateGrid() {
+    console.log('🔍 Walidacja planszy...');
+    
+    // 1. Sprawdź czy każdy klocek w S.grid ma element DOM
+    for (let i = 0; i < S.grid.length; i++) {
+        const block = S.grid[i];
+        if (block) {
+            if (!block.el || !block.el.parentNode) {
+                console.error(`❌ Klocek w S.grid[${i}] nie ma elementu DOM!`, block);
+                S.grid[i] = null; // Usuń z siatki
+            }
+        }
+    }
+    
+    // 2. Usuń wszystkie elementy DOM, które NIE są w S.grid ani w S.active
+    const allDomBlocks = dom.game.querySelectorAll('.block');
+    let removedGhosts = 0;
+    
+    allDomBlocks.forEach(el => {
+        let foundInGrid = false;
+        
+        // Sprawdź czy w S.grid
+        for (let i = 0; i < S.grid.length; i++) {
+            if (S.grid[i] && S.grid[i].el === el) {
+                foundInGrid = true;
+                break;
+            }
+        }
+        
+        // Sprawdź czy to aktywny klocek
+        if (S.active && S.active.el === el) {
+            foundInGrid = true;
+        }
+        
+        // Jeśli nie znaleziono - to DUCH!
+        if (!foundInGrid) {
+            console.warn('👻 Znaleziono klocka-ducha! Usuwam...', el);
+            el.remove();
+            removedGhosts++;
+        }
+    });
+    
+    if (removedGhosts > 0) {
+        console.log(`✅ Usunięto ${removedGhosts} klocków-duchów`);
+    }
+}
+
+// ✅ Walidacja co 10 sekund (mniej obciążenie) + throttling
+let lastValidationTime = 0;
+const VALIDATION_COOLDOWN = 10000; // 10 sekund
+
+setInterval(() => {
+    const now = Date.now();
+    if (!S.isProcessing && !S.paused && now - lastValidationTime >= VALIDATION_COOLDOWN) {
+        validateGrid();
+        lastValidationTime = now;
+    }
+}, 10000); // Co 10s zamiast 5s
+
+// ✅ CALLBACK Z ANDROID - nagroda za obejrzenie reklamy
+// âœ… CALLBACK Z ANDROID - nagroda za obejrzenie reklamy
+// âœ… CALLBACK Z ANDROID - nagroda za obejrzenie reklamy
+function onAdRewarded() {
+    console.log('🎉 Nagroda za reklamę!');
+    
+    // ✅ Wyczyść flagę wasHidden
+    wasHidden = false;
+    
+    // ✅ NAJPIERW odpauzuj grę
+    S.paused = false;
+    hidePauseOverlay(); // Ukryj overlay pauzy jeśli był widoczny
+    
+    // Usuń górne rzędy
+    removeTopRows();
+    
+    // Pokaż komunikat
+    setTimeout(() => showAdRewardNotification(), 200);
+    
+    // ✅ WZNÓW ANIMACJĘ po zakończeniu usuwania
+    setTimeout(() => {
+        if (S.active && !S.isProcessing) {
+            lastFrameTime = performance.now();
+            S.yAccumulator = 0;
+            startAnimation();
+            console.log('▶️ Animacja wznowiona po reklamie');
+        }
+    }, 1000); // Poczekaj aż klocki spadną
+}// ✅ POWIADOMIENIE O NAGRODZIE
+function showAdRewardNotification() {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        top: 60px;
+        right: 10px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 15px 20px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        z-index: 10001;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        animation: slideIn 0.3s ease-out;
+    `;
+    notification.innerHTML = `
+        ✅ Nagroda otrzymana!<br>
+        <small>+1 💣 +1 🔨</small>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// ✅ CALLBACK - reklama niedostępna
+function onAdNotAvailable() {
+    alert('Reklama chwilowo niedostępna. Spróbuj ponownie za chwilę.');
+}
+
+// ✅ ANIMACJE
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);
+// ============================================================
+// 🔒 BLOKADA ORIENTACJI - TYLKO PION
+// ============================================================
+
+function lockOrientation() {
+    try {
+        // API Screen Orientation
+        if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('portrait').catch(err => 
+                console.log('Orientacja: ', err.message)
+            );
+        }
+        // Fallback dla starszych przeglądarek
+        else if (screen.lockOrientation) {
+            screen.lockOrientation('portrait');
+        } else if (screen.mozLockOrientation) {
+            screen.mozLockOrientation('portrait');
+        } else if (screen.msLockOrientation) {
+            screen.msLockOrientation('portrait');
+        }
+    } catch (e) {
+        console.log('Blokada orientacji:', e.message);
+    }
+}
+
+// Uruchom przy starcie i po każdym fullscreen
+window.addEventListener('load', lockOrientation);
+document.addEventListener('fullscreenchange', lockOrientation);
+document.addEventListener('webkitfullscreenchange', lockOrientation);
+
+// ============================================================
+// 🧹 AUTOMATYCZNE CZYSZCZENIE PAMIĘCI
+// ============================================================
+
+// Czyszczenie block pool gdy rośnie za bardzo
+function cleanBlockPool() {
+    if (blockPool.length > MAX_POOL_SIZE * 1.5) {
+        blockPool.length = MAX_POOL_SIZE;
+        console.log('🧹 Block pool oczyszczony:', MAX_POOL_SIZE);
+    }
+}
+
+// Czyszczenie COLOR_CACHE gdy za duży (tylko jeśli używasz starych {})
+function cleanColorCache() {
+    if (COLOR_CACHE instanceof Map && COLOR_CACHE.size > MAX_CACHE_SIZE * 2) {
+        const keysToDelete = Array.from(COLOR_CACHE.keys()).slice(0, MAX_CACHE_SIZE);
+        keysToDelete.forEach(key => COLOR_CACHE.delete(key));
+        console.log('🧹 Color cache oczyszczony');
+    }
+}
+
+// Uruchamiaj co minutę
+let cleanupInterval = setInterval(() => {
+    cleanBlockPool();
+    cleanColorCache();
+}, 60000);
+
+// Wyczyść timer przed zamknięciem
+window.addEventListener('beforeunload', () => {
+    if (cleanupInterval) clearInterval(cleanupInterval);
+});
+
+</script>
+
+</body>
+</html>
